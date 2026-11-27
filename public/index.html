@@ -2254,26 +2254,29 @@ if(!geo.attributes.aExt){const si=geo.attributes.skinIndex,sw=geo.attributes.ski
 isL=bn.map(b=>/(^|[_.])L([_.]|$)/.test(b.name)),isR=bn.map(b=>/(^|[_.])R([_.]|$)/.test(b.name)),isH=bn.map(b=>/^(Bone_[LR]\.|Hand_)/.test(b.name));
 for(let i=0;i<n;i++){let l=0,r=0,h=0;for(let j=0;j<4;j++){const w=g4(sw,i,j),b=g4(si,i,j);if(isL[b])l+=w;else if(isR[b])r+=w;if(isH[b])h+=w}sd[i]=l>=r?0:1;ex[i]=Math.max(0,1-Math.min(1,h))}
 geo.setAttribute('aExt',new T.BufferAttribute(ex,1));geo.setAttribute('aSide',new T.BufferAttribute(sd,1))}
-const U={hl:{value:new T.Vector3()},hr:{value:new T.Vector3()},ul:{value:new T.Vector3(0,0,1)},ur:{value:new T.Vector3(0,0,1)},sl:{value:0},sr:{value:0},dw:{value:0}},om=am.material,mt=om.clone();mt.skinning=om.skinning;mt.vertexTangents=om.vertexTangents;am.material=mt;
+/* The cut-off end of each sleeve is moved, as one piece, to a spot just below the screen. Every vertex moves by the SAME vector times a 0..1 weight that grows along the arm
+   (hand = 0, cut end = 1), so the sleeve is never squashed flat, whatever way the gun is tilted. Hands and fingers have aExt 0 and stay put. */
+const U={hl:{value:new T.Vector3()},hr:{value:new T.Vector3()},dl:{value:new T.Vector3(0,0,1)},dr:{value:new T.Vector3(0,0,1)},ul:{value:new T.Vector3()},ur:{value:new T.Vector3()},sl:{value:1},sr:{value:1}},om=am.material,mt=om.clone();mt.skinning=om.skinning;mt.vertexTangents=om.vertexTangents;am.material=mt;
 mt.onBeforeCompile=sh=>{if(!/#include <skinning_vertex>/.test(sh.vertexShader)||sh.vertexShader.indexOf('void main() {')<0)return;
-Object.assign(sh.uniforms,{uHL:U.hl,uHR:U.hr,uUL:U.ul,uUR:U.ur,uSL:U.sl,uSR:U.sr,uDw:U.dw});
-sh.vertexShader=sh.vertexShader.replace('void main() {','attribute float aExt;\nattribute float aSide;\nuniform vec3 uHL;\nuniform vec3 uHR;\nuniform vec3 uUL;\nuniform vec3 uUR;\nuniform float uSL;\nuniform float uSR;\nuniform float uDw;\nvoid main() {')
-.replace('#include <skinning_vertex>','#include <skinning_vertex>\n{vec3 h=mix(uHL,uHR,aSide);float dl=length(transformed-h);transformed+=mix(uUL,uUR,aSide)*(mix(uSL,uSR,aSide)*aExt*max(dl-uDw,0.0));}')};
-mt.customProgramCacheKey=()=>'armext1';mt.needsUpdate=true;
-const v1=new T.Vector3(),ve=new T.Vector3(),va=new T.Vector3(),vt=new T.Vector3(),pe=new T.Vector3(),pa=new T.Vector3(),inv=new T.Matrix4(),SH=[new T.Vector3(-.2,-.5,.12),new T.Vector3(.1,-.8,-.12)],DW=.07*k,RAD=.13*k,ring=[null,null],sm=[0,0];let tl=0;
+Object.assign(sh.uniforms,{uHL:U.hl,uHR:U.hr,uDL:U.dl,uDR:U.dr,uUL:U.ul,uUR:U.ur,uSL:U.sl,uSR:U.sr});
+sh.vertexShader=sh.vertexShader.replace('void main() {','attribute float aExt;\nattribute float aSide;\nuniform vec3 uHL;\nuniform vec3 uHR;\nuniform vec3 uDL;\nuniform vec3 uDR;\nuniform vec3 uUL;\nuniform vec3 uUR;\nuniform float uSL;\nuniform float uSR;\nvoid main() {')
+.replace('#include <skinning_vertex>','#include <skinning_vertex>\n{vec3 h=mix(uHL,uHR,aSide);vec3 d=mix(uDL,uDR,aSide);float L=mix(uSL,uSR,aSide);float t=dot(transformed-h,d)/max(L,1e-4);float w=smoothstep(.15,1.0,t)*aExt;transformed+=mix(uUL,uUR,aSide)*w;}')};
+mt.customProgramCacheKey=()=>'armext2';mt.needsUpdate=true;
+const v1=new T.Vector3(),ve=new T.Vector3(),va=new T.Vector3(),vt=new T.Vector3(),pe=new T.Vector3(),pa=new T.Vector3(),inv=new T.Matrix4(),RAD=.13*k,ring=[null,null],sm=[0,0];let tl=0;
 /* the cut-off end of each sleeve = the vertices (no hand weight) that are farthest from the hand */
-const pick=()=>{const sd=geo.attributes.aSide,ex=geo.attributes.aExt,si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,bn=am.skeleton.bones,bl=bn.map(b=>/(^|[_.])L([_.]|$)/.test(b.name)),br=bn.map(b=>/(^|[_.])R([_.]|$)/.test(b.name)),n=sd.count,gx=(a,i,j)=>j==0?a.getX(i):j==1?a.getY(i):j==2?a.getZ(i):a.getW(i);am.skeleton.update();for(let side=0;side<2;side++){(side?hr:hl).getWorldPosition(v1);const ids=[],ds=[];let mx=0;for(let i=0;i<n;i++){if(sd.getX(i)!==side||ex.getX(i)<.99)continue;let w=0;for(let j=0;j<4;j++){const bi=gx(si,i,j);if(side?br[bi]:bl[bi])w+=gx(sw,i,j)}if(w<.5)continue;am.boneTransform(i,vt);vt.applyMatrix4(am.matrixWorld);const d=vt.distanceTo(v1);ids.push(i);ds.push(d);if(d>mx)mx=d}const f=[];ids.forEach((id,q)=>{if(ds[q]>mx*.9)f.push(id)});const st=Math.max(1,Math.floor(f.length/40)),o=[];for(let q=0;q<f.length;q+=st)o.push(f[q]);ring[side]=o.length?o:[0]}};
+const pick=()=>{const sd=geo.attributes.aSide,ex=geo.attributes.aExt,si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,bn=am.skeleton.bones,bl=bn.map(b=>/(^|[_.])L([_.]|$)/.test(b.name)),br=bn.map(b=>/(^|[_.])R([_.]|$)/.test(b.name)),n=sd.count;am.skeleton.update();for(let side=0;side<2;side++){(side?hr:hl).getWorldPosition(v1);const ids=[],ds=[];let mx=0;for(let i=0;i<n;i++){if(sd.getX(i)!==side||ex.getX(i)<.99)continue;let w=0;for(let j=0;j<4;j++){const bi=g4(si,i,j);if(side?br[bi]:bl[bi])w+=g4(sw,i,j)}if(w<.5)continue;am.boneTransform(i,vt);vt.applyMatrix4(am.matrixWorld);const d=vt.distanceTo(v1);ids.push(i);ds.push(d);if(d>mx)mx=d}const f=[];ids.forEach((id,q)=>{if(ds[q]>mx*.9)f.push(id)});const st=Math.max(1,Math.floor(f.length/40)),o=[];for(let q=0;q<f.length;q+=st)o.push(f[q]);ring[side]=o.length?o:[0]}};
 am.onBeforeRender=(r,sc,cam)=>{inv.copy(am.matrixWorld).invert();if(!ring[0])pick();const nw=performance.now(),dt=tl?Math.min(.1,(nw-tl)/1000):.016;tl=nw;const th=Math.tan(cam.fov*Math.PI/360);
-[[hl,0,U.hl,U.ul,U.sl],[hr,1,U.hr,U.ur,U.sr]].forEach(([b,i,uh,uu,us])=>{b.getWorldPosition(v1);const R=ring[i];ve.set(0,0,0);for(let q=0;q<R.length;q++){am.boneTransform(R[q],vt);ve.add(vt)}ve.multiplyScalar(1/R.length).applyMatrix4(am.matrixWorld);
-/* off-screen spot: just under the bottom screen edge, at the hand's own depth, so the sleeve is only as long as it has to be (not a long thin stick) */
+[[hl,0,U.hl,U.dl,U.ul,U.sl],[hr,1,U.hr,U.dr,U.ur,U.sr]].forEach(([b,i,uh,ud,uu,ls])=>{b.getWorldPosition(v1);const R=ring[i];ve.set(0,0,0);for(let q=0;q<R.length;q++){am.boneTransform(R[q],vt);ve.add(vt)}ve.multiplyScalar(1/R.length).applyMatrix4(am.matrixWorld);
+/* off-screen spot: just under the bottom screen edge, at the hand's own depth */
 vt.copy(v1).applyMatrix4(cam.matrixWorldInverse);const zh=Math.max(.06,-vt.z),ty=-zh*th-RAD*2-.03;va.set(vt.x+(i?.06:-.1)*zh/.34,ty,-zh).applyMatrix4(cam.matrixWorld);
 vt.copy(ve).applyMatrix4(cam.matrixWorldInverse);const ez=-vt.z;
 /* leave the arm alone only if its open end is already below the screen and in front of the camera */
 const need=(ez>.03&&vt.y<-ez*th-RAD*2)?0:1;
-const den=ve.distanceTo(v1)-DW,tg=need&&den>.02?(ve.distanceTo(va)+.04)/den:0;
-sm[i]=tg>sm[i]?tg:sm[i]+(tg-sm[i])*Math.min(1,dt*6);us.value=sm[i];
-uh.value.copy(v1).applyMatrix4(inv);pe.copy(ve).applyMatrix4(inv);pa.copy(va).applyMatrix4(inv);uu.value.copy(pa).sub(pe).normalize()});
-U.dw.value=DW/(am.matrixWorld.getMaxScaleOnAxis()||1)}}catch(e){console.warn('[arms] could not extend the sleeves',e)}}
+sm[i]=need>sm[i]?need:sm[i]+(need-sm[i])*Math.min(1,dt*6);
+uh.value.copy(v1).applyMatrix4(inv);pe.copy(ve).applyMatrix4(inv);pa.copy(va).applyMatrix4(inv);
+ud.value.copy(pe).sub(uh.value);const L=ud.value.length()||1e-3;ud.value.multiplyScalar(1/L);ls.value=L;
+uu.value.copy(pa).sub(pe);const dd=uu.value.dot(ud.value);if(dd<-.35*L)uu.value.multiplyScalar(.35*L/-dd);uu.value.multiplyScalar(sm[i])})}
+}catch(e){console.warn('[arms] could not extend the sleeves',e)}}
 /* puts the animated arms on the gun. Returns 0 (and changes nothing) if anything about the rig is not as expected, so the old arms are used instead */
 function addRig(g){if(!S.am||!g.hp)return 0;if(!MD.arms){console.warn('[arms] pack was not loaded yet when the gun was built');return 0}
 const F=m=>{console.warn('[arms] animated arms not used:',m);return 0};try{const rg=T.SkeletonUtils.clone(MD.arms.scene),W=new T.Group(),mix=new T.AnimationMixer(rg),clips=MD.arms.clips,A={};
