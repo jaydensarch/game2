@@ -1,7 +1,7 @@
 // Player accounts: create / log in / load profile / award XP.
 // Stored in Cloudflare D1 (tables accounts + ids, created automatically).
 // Passwords are salted + scrypt-hashed. Sessions are signed tokens (no extra tables needed).
-import {scryptSync,randomBytes,timingSafeEqual,createHmac} from 'node:crypto';
+import {scryptSync,randomBytes,randomInt,timingSafeEqual,createHmac} from 'node:crypto';
 import {configured,ensure,accGet,accPut,idGet,idPut,ls,cfgGet} from './_auth.js';
 
 const SECRET=process.env.SESSION_SECRET||process.env.ADMIN_PASSWORD||process.env.R2_SECRET_ACCESS_KEY||'';
@@ -22,7 +22,7 @@ function lvl(xp){let l=1,r=Math.max(0,xp|0);while(l<MAXL&&r>=need(l)){r-=need(l)
 // Player ID: 8 characters from an alphabet with no look-alikes (no 0/O/1/I), e.g. "K7M2QX9A". Random, unique, never changes.
 // ids/<id>.json in the private bucket maps the id back to the account, so a later feature can look a player up by id.
 const ID_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const newId=()=>{const r=randomBytes(8);let s='';for(let i=0;i<8;i++)s+=ID_CHARS[r[i]%ID_CHARS.length];return s};
+const newId=()=>{let s='';for(let i=0;i<8;i++)s+=ID_CHARS[randomInt(ID_CHARS.length)];return s}; // randomInt = uniform, no modulo bias
 async function assignId(a){
   // accounts made before IDs existed get one the next time they log in; accounts that already have one are untouched
   if(a.id)return false;

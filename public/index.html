@@ -500,12 +500,12 @@ function tip(){if(!document.getElementById('boot')){return}t.style.opacity=0;set
 t.innerHTML='<b>Tip</b>'+T[0];n=1;setTimeout(tip,3800)}catch(e){}})();</script>
 <div id="hud"><div id="xh"><i></i><i></i><i></i><i></i><b></b></div><div id="hm"><i></i><i></i><i></i><i></i></div><div id="dm"></div><div id="inf"></div><div id="pr"></div><div id="hp"><div class="hv"><b>100</b><small>HP</small></div><div class="hb"><i></i></div></div><div id="am"><div class="wn"></div><div class="av"><b>0</b><small>/ 0</small></div><div class="ab"><i></i></div><div class="rl">Reloading</div></div></div>
 <div class="scr on" id="main"></div><div class="scr" id="sk"></div><div class="scr" id="rd"></div><div class="scr" id="ps"></div><div class="scr" id="ov"></div><div class="scr" id="mm"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+<script src="/vendor/three-r128/three.min.js"></script>
+<script src="/vendor/three-r128/GLTFLoader.js"></script>
+<script src="/vendor/three-r128/DRACOLoader.js"></script>
+<script src="/vendor/three-r128/meshopt_decoder.js"></script>
+<script src="/vendor/three-r128/OBJLoader.js"></script>
+<script src="/vendor/three-r128/SkeletonUtils.js"></script>
 <script>
 /* on-screen debug log: open the page with ?debug=1 to see [arms] messages without a dev console */
 (function(){try{if(!/[?&]debug\b/.test(location.search))return;const box=document.createElement('div');box.style.cssText='position:fixed;left:0;right:0;bottom:0;max-height:45vh;overflow:auto;z-index:999999;background:rgba(0,0,0,.88);color:#9f9;font:12px/1.35 monospace;padding:6px;white-space:pre-wrap;word-break:break-all;pointer-events:none';
