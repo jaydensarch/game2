@@ -2284,8 +2284,8 @@ if(G&&!G.over)G.over=1;running=false;try{document.exitPointerLock()}catch(e){}$(
 if(w=='main'){MPO.closeLobby();MNU.pt=0;MNU.go('');show('main')}else if(w=='bots'){MPO.closeLobby();MNU.pt=0;MNU.go('play');show('main')}else MPO.view()};
 
 /* ====================== ANIMATED FIRST-PERSON ARMS (public/anims/fps_arms.glb) ====================== */
-/* where the arms' shoulder centre sits in front of the view camera: right, down, forward (metres) */
-const ARMOFF=[.04,-.06,-.08];
+/* where the arms' shoulder centre sits in front of the view camera: right, down, forward (metres). Forward .2 keeps the gun at a normal distance (not in your face) */
+const ARMOFF=[.07,-.09,-.2];
 /* shoulder spots in view-camera space (left, right): behind the camera and off the bottom corners, so the sleeve tubes always leave the screen there */
 const ARMSH=[[-.24,-.3,.08],[.26,-.32,.08]];
 const ARMS_URLS=['/anims/fps_arms.glb','/anims/animated_fps_hands_rifle_animation_pack.glb'];
@@ -2308,6 +2308,8 @@ const thin=a=>{const st=Math.max(1,Math.floor(a.length/40)),o=[];for(let q=0;q<a
 /* same material as the arms (so it is lit exactly like them), but with a flat colour instead of the texture maps */
 const tubeMat=()=>{const m=am.material.clone();m.skinning=false;m.map=null;m.normalMap=null;m.color.setRGB(1,1,1);m.roughnessMap=null;m.metalnessMap=null;m.aoMap=null;m.emissiveMap=null;m.side=T.DoubleSide;return m};
 const tubes=[0,1].map(()=>{const m=new T.Mesh(new T.CylinderGeometry(1,1,1,24,1,true),tubeMat());m.frustumCulled=false;m.matrixAutoUpdate=false;par.add(m);return m});
+/* a ball at each sleeve end (an elbow), so where the sleeve bends into the tube there is no open, cut-off rim showing */
+const balls=tubes.map(t=>{const m=new T.Mesh(new T.SphereGeometry(1,24,16),t.material);m.frustumCulled=false;m.matrixAutoUpdate=false;m.matrixWorld.makeScale(1e-6,1e-6,1e-6);m.renderOrder=1;par.add(m);return m});
 /* the sleeve end = vertices with no hand weight that are farthest from the hand; the "mid" band is further up the forearm and gives the direction of the arm */
 const pick=()=>{am.skeleton.update();let cv=null;try{const im=am.material.map.image,c=document.createElement('canvas');c.width=im.width;c.height=im.height;const cx=c.getContext('2d');cx.drawImage(im,0,0);cv={cx,w:c.width,h:c.height}}catch(e){}
 for(let side=0;side<2;side++){(side?hr:hl).getWorldPosition(v1);const c=[];let mx=0;for(let i=0;i<n;i++){let l=0,r=0,h=0;for(let j=0;j<4;j++){const w=g4(sw,i,j),b=g4(si,i,j);if(isL[b])l+=w;else if(isR[b])r+=w;if(isH[b])h+=w}if(h>.01||(side?r:l)<.5)continue;am.boneTransform(i,vt);vt.applyMatrix4(am.matrixWorld);const d=vt.distanceTo(v1);c.push([i,d]);if(d>mx)mx=d}
@@ -2325,7 +2327,7 @@ ax.copy(ve).sub(vi);if(ax.lengthSq()<1e-10)ax.set(0,-1,0);ax.normalize();
 /* run the tube from the open sleeve end to that arm's shoulder, a fixed spot just behind the camera and off the bottom corner (like a real upper arm).
    Before, it ran along the forearm's line until off screen, so when the hand went up (reload) the tube shot across the whole screen. */
 vz.set(ARMSH[i][0],ARMSH[i][1],ARMSH[i][2]).applyMatrix4(cam.matrixWorld);ax.copy(vz).sub(ve);let len=ax.length();if(len<1e-4){ax.set(0,-1,0);len=.1}ax.normalize();len+=.1;
-vp.copy(ve).addScaledVector(ax,len/2-.05);qq.setFromUnitVectors(UP,ax);vs.set(rr,len+.05,rr);tubes[i].matrixWorld.compose(vp,qq,vs);if(tubes[i].material.map)tubes[i].material.map.repeat.set(Math.max(2,Math.round(6.283*rr/.1)),Math.max(1,len/.1))};
+vp.copy(ve).addScaledVector(ax,len/2-.05);qq.setFromUnitVectors(UP,ax);vs.set(rr,len+.05,rr);tubes[i].matrixWorld.compose(vp,qq,vs);vs.setScalar(rr*1.2);balls[i].matrixWorld.compose(ve,qq,vs);if(tubes[i].material.map)tubes[i].material.map.repeat.set(Math.max(2,Math.round(6.283*rr/.1)),Math.max(1,len/.1))};
 tubes.forEach((t,i)=>{t.onBeforeRender=(r,sc,cam)=>upd(i,cam)})
 }catch(e){console.warn('[arms] could not extend the sleeves',e)}}
 /* puts the animated arms on the gun. Returns 0 (and changes nothing) if anything about the rig is not as expected, so the old arms are used instead */
