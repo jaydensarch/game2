@@ -446,12 +446,12 @@ function tip(){if(!document.getElementById('boot')){return}t.style.opacity=0;set
 t.innerHTML='<b>Tip</b>'+T[0];n=1;setTimeout(tip,3800)}catch(e){}})();</script>
 <div id="hud"><div id="xh">+</div><div id="hm">✕</div><div id="dm"></div><div id="inf"></div><div id="pr"></div><div id="hp"></div><div id="am"></div></div>
 <div class="scr on" id="main"></div><div class="scr" id="sk"></div><div class="scr" id="rd"></div><div class="scr" id="ps"></div><div class="scr" id="ov"></div><div class="scr" id="mm"></div>
-<script src="/vendor/three-r128/three.min.js"></script>
-<script src="/vendor/three-r128/GLTFLoader.js"></script>
-<script src="/vendor/three-r128/DRACOLoader.js"></script>
-<script src="/vendor/three-r128/meshopt_decoder.js"></script>
-<script src="/vendor/three-r128/OBJLoader.js"></script>
-<script src="/vendor/three-r128/SkeletonUtils.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script>
 /* on-screen debug log: open the page with ?debug=1 to see [arms] messages without a dev console */
 (function(){try{if(!/[?&]debug\b/.test(location.search))return;const box=document.createElement('div');box.style.cssText='position:fixed;left:0;right:0;bottom:0;max-height:45vh;overflow:auto;z-index:999999;background:rgba(0,0,0,.88);color:#9f9;font:12px/1.35 monospace;padding:6px;white-space:pre-wrap;word-break:break-all;pointer-events:none';
@@ -585,7 +585,7 @@ function bootEnd(force){const b=$('boot'),er=$('berr');if(!b)return;if(!force&&E
 const DEFAULT_CHAR='/characters/default.glb?v=1',CHAR_VARIETY=false;
 async function loadModels(){let bad=0;try{if(!T.GLTFLoader){ST='err';ERR.push('Model loader failed to load (blocked by the network?)');return}
 const ac=new AbortController(),to=setTimeout(()=>ac.abort(),20000);say('Contacting server…');
-const m=await (await fetch('/api/manifest',{signal:ac.signal})).json();clearTimeout(to);SKG=m.skinGuns||{};STORE.out=m.outfits||[];STORE.acc=m.accessories||[];STORE.bod=m.bodies||[];STORE.cfg=m.store||{};MPH.list=(m.menu||[]).map(x=>x.url);MPH.list.forEach(u=>{const im=new Image();im.src=u});(m.skins||[]).forEach(x=>SK.push([x.name,'#888',x.url,x.key]));menus();
+const m=await (await fetch('/api/manifest',{signal:ac.signal})).json();clearTimeout(to);SKG=m.skinGuns||{};STORE.out=m.outfits||[];STORE.acc=m.accessories||[];STORE.bod=m.bodies||[];STORE.cfg=m.store||{};MPH.list=(m.menu||[]).map(x=>x.url);MPH.list.forEach(u=>{const im=new Image();im.src=u});(m.skins||[]).forEach(x=>SK.push(skinInfo(x)));menus();
 const ld=u=>new Promise(r=>{const t=setTimeout(()=>{ERR.push(nm+': timed out after 3 minutes');r(null)},180000),nm=decodeURIComponent(u.split('/').pop());try{if(/\.obj$/i.test(u.split('?')[0])){if(!T.OBJLoader){clearTimeout(t);ERR.push(nm+': OBJ loader not available');r(null);return}new T.OBJLoader().load(u,o=>{clearTimeout(t);o.traverse(x=>{if(x.isMesh){if(!x.geometry.attributes.normal)x.geometry.computeVertexNormals();x.material=new T.MeshLambertMaterial({color:0xb4b4b4,side:T.DoubleSide})}});r(o)},x=>say('Loading '+nm+(x.total?' '+Math.round(x.loaded/x.total*100)+'%':'')),e=>{clearTimeout(t);ERR.push(nm+': '+((e&&e.message)||'could not be read'));r(null)});return}if(!window.SGL){const g0=new T.GLTFLoader();if(T.DRACOLoader){const d=sharedDraco();d.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/');g0.setDRACOLoader(d)}if(window.MeshoptDecoder)g0.setMeshoptDecoder(window.MeshoptDecoder);window.SGL=g0}const gl=window.SGL;gl.load(u,g=>{clearTimeout(t);g.scene.userData.cid=CA.push(g.animations||[])-1;r(g.scene)},x=>say('Loading '+nm+(x.total?' '+Math.round(x.loaded/x.total*100)+'%':' '+Math.round(x.loaded/1048576)+' MB')),e=>{clearTimeout(t);ERR.push(nm+': '+((e&&e.message)||'could not be read'));r(null)})}catch(e){clearTimeout(t);ERR.push(nm+': '+e.message);r(null)}});
 const gk=Object.keys(m.guns||{});m.chars=CHAR_VARIETY?[DEFAULT_CHAR].concat(m.chars||[]):[DEFAULT_CHAR];m.maps=m.maps||[];m.skins=m.skins||[];m.optics=m.optics||[];m.attachments=m.attachments||[];BT=gk.length+m.chars.length+m.maps.length+m.optics.length+m.attachments.length;bprog();const LQ=[],LMAX=TOUCHDEV?1:6;let LA=0;const pump=()=>{while(LA<LMAX&&LQ.length){const [u,res]=LQ.shift();LA++;ld(u).then(g=>{LA--;res(g);pump()})}},ld0=u=>new Promise(res=>{LQ.push([u,res]);pump()}),ldc=u=>ld0(u).then(g=>{BD++;bprog();return g});
 const [gr,cr,mr,orr,atr]=await Promise.all([Promise.all(gk.map(k=>ldc(m.guns[k]))),Promise.all(m.chars.map(u=>ldc(u))),Promise.all(m.maps.map(x=>ldc(x.url))),Promise.all(m.optics.map(x=>ldc(x.url))),Promise.all(m.attachments.map(x=>ldc(x.url)))]);
@@ -605,7 +605,7 @@ try{await loadPack()}catch(e){console.warn('anim pack',e)}try{if(S.am)await load
 ST='ok';}catch(e){ST='err';ERR.push('Could not load models: '+(e.name=='AbortError'?'the server did not answer in 20 seconds':e.message))}}
 const TX={},tex=u=>TX[u]||(TX[u]=(t=>{t.flipY=false;return t})(new T.TextureLoader().setCrossOrigin('anonymous').load(u)));
 async function upl(key,f,st){try{if(!AS||!DB){st.textContent='Storage unavailable here';return}st.textContent='Reading…';const buf=await f.arrayBuffer();if(!(await parseGlb(buf.slice(0),key))){st.textContent='Not a valid .glb';return}st.textContent='Uploading…';const r=await AS.upload(new Blob([JSON.stringify({b64:b64(buf)})],{type:'application/json'}));await DB.doc('models/'+key).set({id:r.id,name:f.name});st.textContent='Saved: '+f.name}catch(e){st.textContent='Failed: '+(e.code||e.message)}}
-const TXP={},texP=u=>TXP[u]||(TXP[u]=(()=>{const t=new T.Texture();t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=1;const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{let mx=1024;try{mx=Math.min(mx,ren.capabilities.maxTextureSize||mx)}catch(e){}let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,mx/Math.max(w,h));if(k<1){w=Math.max(1,Math.round(w*k));h=Math.max(1,Math.round(h*k))}const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);t.image=c;t.needsUpdate=true;try{if(typeof buildVM=='function'&&P&&vm&&!running)buildVM()}catch(e){}};im.onerror=()=>console.warn('skin failed to load',u);im.src=u;return t})());
+const TXP={},texP=u=>TXP[u]||(TXP[u]=(()=>{const t=new T.Texture();t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=1;const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{let mx=/_anim\d+x\d+/i.test(u)?2048:1024;/* animated sprite sheets keep up to 2048 px so each frame stays sharp */try{mx=Math.min(mx,ren.capabilities.maxTextureSize||mx)}catch(e){}let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,mx/Math.max(w,h));if(k<1){w=Math.max(1,Math.round(w*k));h=Math.max(1,Math.round(h*k))}const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);t.image=c;t.needsUpdate=true;try{if(typeof buildVM=='function'&&P&&vm&&!running)buildVM()}catch(e){}};im.onerror=()=>console.warn('skin failed to load',u);im.src=u;return t})());
  
 /* auto-orient: works out length / up / muzzle direction of ANY gun or optic model and returns a rotation that makes it face -Z with its top at +Y */
 function samplePts(o){o.updateMatrixWorld(true);const P=[],v=new T.Vector3();o.traverse(x=>{if(!x.isMesh||!x.geometry||!x.geometry.attributes.position)return;const a=x.geometry.attributes.position,st=Math.max(1,Math.floor(a.count/5000));for(let i=0;i<a.count;i+=st){v.fromBufferAttribute(a,i).applyMatrix4(x.matrixWorld);P.push([v.x,v.y,v.z])}});return P}
@@ -631,13 +631,58 @@ const L=sz[ax]||1,lo=[1e9,-1e9],hi=[1e9,-1e9];
 Q.forEach(([a,u])=>{const t=(a-mn[ax])/L;if(t<.15){lo[0]=Math.min(lo[0],u);lo[1]=Math.max(lo[1],u)}if(t>.85){hi[0]=Math.min(hi[0],u);hi[1]=Math.max(hi[1],u)}});
 return{ax,up,s:(lo[1]-lo[0])<(hi[1]-hi[0])?-1:1}}
 /* give every gun mesh its own side-projected UVs so any skin image wraps the gun cleanly, whatever the model's own UV layout is */
-function bakeUV(o,I,bb){o.updateMatrixWorld(true);const v=new T.Vector3(),n=new T.Vector3(),wd=3-I.ax-I.up,mn=[bb.min.x,bb.min.y,bb.min.z],mx=[bb.max.x,bb.max.y,bb.max.z],LA=Math.max(1e-4,mx[I.ax]-mn[I.ax]),LU=Math.max(1e-4,mx[I.up]-mn[I.up]),LD=Math.max(1e-4,mx[wd]-mn[wd]);
+/* ===== ANIMATED GUN SKINS =====
+   Made by the file name (the upload only keeps letters, numbers, dot, dash, space and _). Put these tags in the name of the skin picture:
+     _anim8x4_12fps   sprite sheet: 8 columns x 4 rows of frames (read left to right, top to bottom), played at 12 frames per second (fps is optional, default 10)
+     _scroll          the pattern slides along the gun        _pulse   the skin brightens and dims        _hue   the colours cycle like a rainbow
+   Tags can be mixed, e.g.  Neon Flow_anim8x4_12fps_pulse.jpg  . The tags are removed from the name players see. */
+const GSK={t:{value:0}};(function tick(){GSK.t.value=performance.now()/1000;requestAnimationFrame(tick)})();
+function skinInfo(x){let n=String(x.name||''),an=null;const m=n.match(/_anim(\d+)x(\d+)(?:_(\d+)fps)?/i);
+if(m){an={c:Math.max(1,Math.min(64,+m[1])),r:Math.max(1,Math.min(64,+m[2])),fps:Math.max(1,Math.min(60,+m[3]||10))};n=n.replace(m[0],'')}
+n=n.replace(/_(scroll|pulse|hue)(?=_|$)/ig,(q,f)=>{an=an||{c:1,r:1,fps:10};an[f.toLowerCase()]=1;return ''}).replace(/^_+|_+$/g,'').trim()||String(x.name||'');
+return [n,'#888',x.url,x.key,an]}
+/* SKIN_TILE: size of one picture repeat as a fraction of the gun's length. Smaller = finer pattern, bigger = larger pattern. */
+const SKIN_TILE=.55;
+function bakeUV(o,I,bb){o.updateMatrixWorld(true);const v=new T.Vector3(),n=new T.Vector3(),wd=3-I.ax-I.up,mn=[bb.min.x,bb.min.y,bb.min.z],mx=[bb.max.x,bb.max.y,bb.max.z],LA=Math.max(1e-4,mx[I.ax]-mn[I.ax]),LU=Math.max(1e-4,mx[I.up]-mn[I.up]),LD=Math.max(1e-4,mx[wd]-mn[wd]),TL=Math.max(LA,LU,LD)*SKIN_TILE;
 o.traverse(x=>{if(!x.isMesh||!x.geometry||!x.geometry.attributes.position)return;const g=x.geometry=x.geometry.clone();if(!g.attributes.normal)g.computeVertexNormals();
-const p=g.attributes.position,nr=g.attributes.normal,uv=new Float32Array(p.count*2),nm=new T.Matrix3().getNormalMatrix(x.matrixWorld);
+const p=g.attributes.position,nr=g.attributes.normal,uv=new Float32Array(p.count*2),gp=new Float32Array(p.count*3),gn=new Float32Array(p.count*3),nm=new T.Matrix3().getNormalMatrix(x.matrixWorld);
 for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(x.matrixWorld);n.fromBufferAttribute(nr,i).applyMatrix3(nm).normalize();
 const a=I.s>0?v.getComponent(I.ax)-mn[I.ax]:mx[I.ax]-v.getComponent(I.ax),u=v.getComponent(I.up)-mn[I.up],d=v.getComponent(wd)-mn[wd],na=Math.abs(n.getComponent(I.ax)),nu=Math.abs(n.getComponent(I.up)),nw=Math.abs(n.getComponent(wd));
-let U,V;if(nw>=na&&nw>=nu){U=a/LA;V=u/LU}else if(nu>=na){U=a/LA;V=d/LD}else{U=d/LD;V=u/LU}uv[i*2]=U;uv[i*2+1]=V}
-g.setAttribute('uv',new T.BufferAttribute(uv,2))})}
+let U,V;if(nw>=na&&nw>=nu){U=a/LA;V=u/LU}else if(nu>=na){U=a/LA;V=d/LD}else{U=d/LD;V=u/LU}uv[i*2]=U;uv[i*2+1]=V;gp[i*3]=a/TL;gp[i*3+1]=u/TL;gp[i*3+2]=d/TL;gn[i*3]=I.s>0?n.getComponent(I.ax):-n.getComponent(I.ax);gn[i*3+1]=n.getComponent(I.up);gn[i*3+2]=n.getComponent(wd)}
+g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setAttribute('gP',new T.BufferAttribute(gp,3));g.setAttribute('gN',new T.BufferAttribute(gn,3))})}
+/* Gun skin material: the picture is looked up per pixel from the 3 sides of the gun (side, top, front) and blended by the surface direction, at ONE even scale.
+   The old way picked one flat projection per vertex and stretched it over the gun's box, which smeared the picture on curved parts and stretched it along the barrel. */
+function gunSkinMat(map,an){const fr=!!(an&&an.c*an.r>1),m=new T.MeshLambertMaterial({map,side:T.DoubleSide});
+if(fr){/* sprite sheet: frames are cut out in the shader, so no mip-maps / wrapping on the picture itself */map.generateMipmaps=false;map.minFilter=T.LinearFilter;map.wrapS=map.wrapT=T.ClampToEdgeWrapping;if(map.image)map.needsUpdate=true}
+else if(map.wrapS!==T.MirroredRepeatWrapping){map.wrapS=map.wrapT=T.MirroredRepeatWrapping;if(map.image)map.needsUpdate=true}
+const df={};if(fr){df.GS_FR=1;df.GS_C=an.c.toFixed(1);df.GS_R=an.r.toFixed(1);df.GS_FPS=an.fps.toFixed(2)}if(an&&an.scroll)df.GS_SCROLL=1;if(an&&an.pulse)df.GS_PULSE=1;if(an&&an.hue)df.GS_HUE=1;m.defines=df;
+m.onBeforeCompile=sh=>{sh.uniforms.uT=GSK.t;sh.vertexShader='attribute vec3 gP;\nattribute vec3 gN;\nvarying vec3 vgP;\nvarying vec3 vgN;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvgP=gP;vgN=gN;');
+sh.fragmentShader='varying vec3 vgP;\nvarying vec3 vgN;\nuniform float uT;\n'+sh.fragmentShader.replace('#include <map_pars_fragment>',`#include <map_pars_fragment>
+vec2 gsM(vec2 p){vec2 q=mod(p,2.0);return mix(q,2.0-q,step(1.0,q));}
+#ifdef GS_FR
+vec4 gsS(vec2 p,float f){vec2 u=gsM(p)*.994+.003;float cx=mod(f,GS_C),cy=floor(f/GS_C);return texture2D(map,(vec2(cx,GS_R-1.0-cy)+u)/vec2(GS_C,GS_R));}
+#endif
+vec4 gsTap(vec2 p){
+#ifdef GS_FR
+float fn=GS_C*GS_R,fp=uT*GS_FPS,f0=mod(floor(fp),fn),f1=mod(f0+1.0,fn);return mix(gsS(p,f0),gsS(p,f1),smoothstep(0.0,1.0,fract(fp)));
+#else
+return texture2D(map,p);
+#endif
+}`).replace('#include <map_fragment>',`#ifdef USE_MAP
+vec3 bw=pow(abs(normalize(vgN)),vec3(5.0));bw/=(bw.x+bw.y+bw.z+1e-5);vec3 gp=vgP;
+#ifdef GS_SCROLL
+gp.x+=uT*.15;
+#endif
+vec4 tx=gsTap(gp.zy)*bw.x+gsTap(gp.xz)*bw.y+gsTap(gp.xy)*bw.z;tx=mapTexelToLinear(tx);
+#ifdef GS_HUE
+float ha=uT*1.2,hc=cos(ha),hs=sin(ha);mat3 hm=mat3(.299+.701*hc+.168*hs,.299-.299*hc-.328*hs,.299-.3*hc+1.25*hs,.587-.587*hc+.33*hs,.587+.413*hc+.035*hs,.587-.588*hc-1.05*hs,.114-.114*hc-.497*hs,.114-.114*hc+.292*hs,.114+.886*hc-.203*hs);tx.rgb=clamp(hm*tx.rgb,0.0,1.0);
+#endif
+#ifdef GS_PULSE
+tx.rgb*=.8+.35*(.5+.5*sin(uT*3.0));
+#endif
+diffuseColor*=tx;
+#endif`)};
+m.customProgramCacheKey=()=>'gunskin4';return m}
 /* where on a gun model the optic / muzzle / magazine / grip belong (model space) */
 function gunAnchors(o,I,bb){const mn=[bb.min.x,bb.min.y,bb.min.z],mx=[bb.max.x,bb.max.y,bb.max.z],wd=3-I.ax-I.up,Q=[],v=new T.Vector3();o.updateMatrixWorld(true);
 o.traverse(x=>{if(!x.isMesh||!x.geometry||!x.geometry.attributes.position)return;const a=x.geometry.attributes.position,st=Math.max(1,Math.floor(a.count/6000));for(let i=0;i<a.count;i+=st){v.fromBufferAttribute(a,i).applyMatrix4(x.matrixWorld);Q.push([v.getComponent(I.ax),v.getComponent(I.up)])}});
@@ -709,7 +754,7 @@ if(img)bakeUV(qg,I,bb);AN=gunAnchors(qg,I,bb);bb.getCenter(c2);qg.position.copy(
 else{const bb=skinBox(o,src),z=new T.Vector3(),c=bb.getCenter(new T.Vector3());bb.getSize(z);k=size/z.y;o.position.set(-c.x,-bb.min.y,-c.z);w.add(o);w.scale.setScalar(k);try{w.updateMatrixWorld(true);let pb=skinBox(w),h=pb.max.y-pb.min.y;if(isFinite(h)&&h>1e-6&&Math.abs(h-size)>size*.1){w.scale.multiplyScalar(size/h);w.updateMatrixWorld(true);pb=skinBox(w);h=pb.max.y-pb.min.y;w.position.y-=pb.min.y}w.userData.hgt=h;/* place the body by what is actually drawn: measure, nudge by one unit to learn how the drawn position responds, then move it so the feet are on the floor and the body is centred */
 for(let pass=0;pass<2;pass++){const ax=['x','y','z'],m0=skinBox(w),tg=[(m0.min.x+m0.max.x)/2,m0.min.y,(m0.min.z+m0.max.z)/2];const cur=[tg[0],tg[1],tg[2]];ax.forEach((A,i)=>{w.position[A]+=1;w.updateMatrixWorld(true);const m1=skinBox(w),c1=[(m1.min.x+m1.max.x)/2,m1.min.y,(m1.min.z+m1.max.z)/2][i];w.position[A]-=1;const sl=c1-cur[i];if(isFinite(sl)&&Math.abs(sl)>.05)w.position[A]-=cur[i]/sl});w.updateMatrixWorld(true)}const fb=skinBox(w);console.log('[char] mannequin height in game units:',h.toFixed(2),'| placed: feet y',fb.min.y.toFixed(2),'centre x',((fb.min.x+fb.max.x)/2).toFixed(2),'z',((fb.min.z+fb.max.z)/2).toFixed(2))}catch(e){console.warn('[char] could not measure model',e)}}
 o.traverse(x=>{if(!x.isMesh||!x.material)return;
-if(img){/* a camo replaces the gun's own material with a plain one. If the gun is a skinned model (rigged .glb) the new material must be told to skin, and keep morph targets, or three draws the mesh unskinned in the wrong space and the gun vanishes */const sk=!!x.isSkinnedMesh,mt=o0=>{const m=new T.MeshLambertMaterial({map:texP(q[2]),side:T.DoubleSide});if(sk)m.skinning=true;if(o0&&o0.morphTargets)m.morphTargets=true;if(o0&&o0.morphNormals)m.morphNormals=true;m.needsUpdate=true;return m};x.material=Array.isArray(x.material)?x.material.map(mt):mt(x.material);return}
+if(img){/* a camo replaces the gun's own material with a plain one. If the gun is a skinned model (rigged .glb) the new material must be told to skin, and keep morph targets, or three draws the mesh unskinned in the wrong space and the gun vanishes */const sk=!!x.isSkinnedMesh,mt=o0=>{const m=gunSkinMat(texP(q[2]),q[4]);if(sk)m.skinning=true;if(o0&&o0.morphTargets)m.morphTargets=true;if(o0&&o0.morphNormals)m.morphNormals=true;m.needsUpdate=true;return m};x.material=Array.isArray(x.material)?x.material.map(mt):mt(x.material);return}
 const fix=m=>{m=m.clone();if(!gun){m.side=T.DoubleSide;m.skinning=true;/* this renderer outputs linear colour, so an sRGB-decoded texture comes out almost black: decode it as linear and let the texture light itself a little so the character never disappears into a dark scene */if(m.map){m.map.encoding=T.LinearEncoding;m.map.needsUpdate=true;if(m.emissive){m.emissive.set(0xffffff);m.emissiveMap=m.map;m.emissiveIntensity=.55}}if(!fix.lg){fix.lg=1;console.log('[char] material: '+m.type+', texture '+(m.map?'yes':'NO')+', skinning '+m.skinning)}}if(gun){if(m.metalness!==undefined){m.metalness=Math.min(m.metalness,.3);m.roughness=Math.max(m.roughness||0,.5)}if(si&&!q[2]&&m.color)m.color.set(q[1])}return m};
 x.material=Array.isArray(x.material)?x.material.map(fix):fix(x.material)});return w}
 /* ---------- menus ---------- */
@@ -1636,7 +1681,7 @@ const tabs=h('div','ltabs');['Weapon','Attachments','Camo'].forEach((n,i)=>{cons
 const body=h('div','lbody');
 if(LD.tab==0){(LD.slot?SEC:PRI).forEach((k,i)=>{const o=h('button','opt'+((LD.slot?L.sec:L.pri)==i?' on':''),`<b>${WP[k].n}</b><small>${CLS[k]}</small>`);o.onclick=()=>{if(LD.slot)L.sec=i;else L.pri=i;save();ldRender()};body.append(o)})}
 else if(LD.tab==1){[['Optic','sight'],['Muzzle','muz'],['Magazine','mag'],['Grip','grip']].forEach(([lab,key])=>{body.append(h('div','sec',lab));ATT[key].forEach((a,i)=>{if(!attOK(a,gk))return;const o=h('button','opt'+(gi(key,gk)==i?' on':''),`<b>${a[0]}</b>`);o.onclick=()=>{GA(gk)[key]=i;save();ldRender()};body.append(o)})})}
-else{const g=h('div','sgrid');SK.forEach((q,i)=>{if(!skinOK(i,gk))return;const d=h('div','sw'+(skinIdx(gk)==i?' on':''),`<i></i><span>${q[0]}</span>`);const sw=d.firstChild,lk=i&&!skinOwn(i);if(lk){d.style.opacity='.5';d.querySelector('span').textContent='🔒 '+q[0]}if(q[2])sw.style.backgroundImage='url("'+q[2]+'")';else sw.style.background=q[1];d.onclick=()=>{if(lk){MNU.go('shop');return}if(i)L.gsn[gk]=q[0];else delete L.gsn[gk];save();ldRender()};g.append(d)});body.append(g)}
+else{const g=h('div','sgrid');SK.forEach((q,i)=>{if(!skinOK(i,gk))return;const d=h('div','sw'+(skinIdx(gk)==i?' on':''),`<i></i><span>${q[0]}</span>`);const sw=d.firstChild,lk=i&&!skinOwn(i);if(lk){d.style.opacity='.5';d.querySelector('span').textContent='🔒 '+q[0]}if(q[2]){sw.style.backgroundImage='url("'+q[2]+'")';if(q[4]&&q[4].c*q[4].r>1){sw.style.backgroundSize=(q[4].c*100)+'% '+(q[4].r*100)+'%';sw.style.backgroundPosition='0 0'}}else sw.style.background=q[1];d.onclick=()=>{if(lk){MNU.go('shop');return}if(i)L.gsn[gk]=q[0];else delete L.gsn[gk];save();ldRender()};g.append(d)});body.append(g)}
 right.append(tabs,body);
 foot.append(h('span','','Drag the weapon to rotate it'));
 wrap.append(h('div','ld-top','<h2>LOADOUT</h2><span>Create a class</span>'),left,mid,right,foot);root.append(wrap);body.scrollTop=sy;
@@ -1699,7 +1744,7 @@ btn(e.querySelector('.rdc'),'Click to deploy',()=>{try{start(nm);lock()}catch(er
 /* ---------- engine ---------- */
 const ren=new T.WebGLRenderer({antialias:!TOUCHDEV});ren.setSize(innerWidth,innerHeight);document.body.prepend(ren.domElement);
 const cam=new T.PerspectiveCamera(75,innerWidth/innerHeight,.05,400);cam.rotation.order='YXZ';
-const vmS=new T.Scene(),vmC=new T.PerspectiveCamera(75,innerWidth/innerHeight,.01,10),HIP=[.2,-.17,-.34],HIPD=HIP;vmS.add(new T.HemisphereLight(0xffffff,0x444444,1.1));{const d=new T.DirectionalLight(0xffffff,.8);d.position.set(.4,1,.6);vmS.add(d)}
+const vmS=new T.Scene(),vmC=new T.PerspectiveCamera(75,innerWidth/innerHeight,.01,10),HIP=[.2,-.17,-.34];vmS.add(new T.HemisphereLight(0xffffff,0x444444,1.1));{const d=new T.DirectionalLight(0xffffff,.8);d.position.set(.4,1,.6);vmS.add(d)}
 const SCP=document.createElement('div');SCP.style.cssText='position:fixed;inset:0;pointer-events:none;display:none;z-index:1;background:radial-gradient(circle at 50% 50%,transparent 0,transparent 31vmin,rgba(0,0,0,.93) 31.4vmin)';
 SCP.innerHTML='<div style="position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,.85)"></div><div style="position:absolute;top:0;bottom:0;left:50%;width:1px;background:rgba(0,0,0,.85)"></div>';document.body.appendChild(SCP);
 const SCOPE={rt:new T.WebGLRenderTarget(TOUCHDEV?256:512,TOUCHDEV?256:512,{minFilter:T.LinearFilter,magFilter:T.LinearFilter}),cam:new T.PerspectiveCamera(20,1,.05,500),on:false,z:3};
@@ -1733,11 +1778,11 @@ g.fl=bx(0,.01,-l-.35,.09,.09,.09,new T.MeshBasicMaterial({color:0xffcc33}));g.fl
 let GB=null,A={opt:new T.Vector3(0,.05,-l*.4),muz:new T.Vector3(0,.01,-l-.2),mag:new T.Vector3(0,-.15,-l*.55),grip:new T.Vector3(0,-.05,-l*.85)};
 if(MD[gk]){g.children.forEach(c=>{if(c!==g.fl)c.visible=false});const fm=fitModel(MD[gk],l+.3,1,gk);g.add(fm);GB=new T.Box3().setFromObject(fm);if(fm.userData.anch)A=fm.userData.anch}
 A.len=l+.3;const R=addAtt(g,a,A);{const mk=new T.Object3D();mk.position.set(R.x,R.y,R.z);g.add(mk);R.mk=mk}{const L2=GB?GB.max.z-GB.min.z:l;g.hp={r:GB?new T.Vector3((GB.min.x+GB.max.x)/2,GB.min.y+(GB.max.y-GB.min.y)*.3,GB.max.z-L2*(l<.32?.2:l<.45?.3:.4)):new T.Vector3(0,-.105,-.045),l:new T.Vector3(A.grip.x,A.grip.y-.05,A.grip.z)}}if(GB&&gk.slice(0,2)=='x_'){g.hp.l.clamp(GB.min,GB.max);g.hp.r.clamp(GB.min,GB.max)}g.cust=gk.slice(0,2)=='x_';g.len=l+.3;g.sg=R;g.fl.position.set(A.muz.x,A.muz.y,A.muz.z-(a.muz>=4?(R.mz?R.mz+.04:.15):[.15,.37,.19,.2][a.muz||0]));if(!pv&&!addRig(g))addArms(g,gk,A,a,GB);return g}
-function buildVM(){if(vm)vmS.remove(vm);vm=makeGun(P.slot?SEC[L.sec]:PRI[L.pri]);{const H=vm.hip||HIP;vm.position.set(H[0],H[1],H[2])}vmS.add(vm);if(vm.act)vm.act('draw')}
+function buildVM(){if(vm)vmS.remove(vm);vm=makeGun(P.slot?SEC[L.sec]:PRI[L.pri]);vm.position.set(HIP[0],HIP[1],HIP[2]);vmS.add(vm);if(vm.act)vm.act('draw')}
 /* aim down sights: slide the gun so the sight sits on the centre of the screen, then (for 3x+ optics) switch to a scope view */
 const ADSP=new T.Vector3(),ADSV=new T.Vector3(),ADSQ=new T.Quaternion(),ADSR=new T.Quaternion();
 const ADSREST=new T.Vector3();let ADSERR=0;
-function adsVM(z,dt){const HIP=vm.hip||HIPD,e=P.ads*P.ads*(3-2*P.ads),sg=vm.sg||{x:0,y:.03,z:.1,om:[]},lens=sg.lens,pip=!!lens&&z>=1.5,eye=sg.eye||.2;
+function adsVM(z,dt){const e=P.ads*P.ads*(3-2*P.ads),sg=vm.sg||{x:0,y:.03,z:.1,om:[]},lens=sg.lens,pip=!!lens&&z>=1.5,eye=sg.eye||.2;
 /* 1) put the sight dead centre, eye-relief in front of the camera. Done first and on its own so nothing below can stop it from happening.
    The gun is never rotated: the arm animation only moves the sight by a centimetre or two, so we just measure where it is right now and slide the gun to suit. */
 try{let px=sg.x,py=sg.y,pz=sg.z;
@@ -2239,10 +2284,6 @@ if(G&&!G.over)G.over=1;running=false;try{document.exitPointerLock()}catch(e){}$(
 if(w=='main'){MPO.closeLobby();MNU.pt=0;MNU.go('');show('main')}else if(w=='bots'){MPO.closeLobby();MNU.pt=0;MNU.go('play');show('main')}else MPO.view()};
 
 /* ====================== ANIMATED FIRST-PERSON ARMS (public/anims/fps_arms.glb) ====================== */
-/* where the arms' shoulder centre sits in front of the view camera: right, down, forward (metres) */
-const ARMOFF=[.04,-.06,-.08];
-/* shoulder spots in view-camera space (left, right): behind the camera and off the bottom corners, so the sleeve tubes always leave the screen there */
-const ARMSH=[[-.24,-.3,.08],[.26,-.32,.08]];
 const ARMS_URLS=['/anims/fps_arms.glb','/anims/animated_fps_hands_rifle_animation_pack.glb'];
 function loadArms(){if(!S.am){if(!MD.armsOff){MD.armsOff=1;console.log('[arms] skipped: animated arms are switched off (this happens by default on touch devices)')}return Promise.resolve()}if(!T.GLTFLoader)return Promise.resolve();if(MD.armsP)return MD.armsP;
 MD.armsP=(async()=>{if(!window.SGL){const g0=new T.GLTFLoader();if(T.DRACOLoader){const d=sharedDraco();d.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/');g0.setDRACOLoader(d)}if(window.MeshoptDecoder)g0.setMeshoptDecoder(window.MeshoptDecoder);window.SGL=g0}
@@ -2252,37 +2293,23 @@ console.warn('[arms] none of these files could be loaded:',ARMS_URLS.join(', '),
 /* The arms model is a sleeve that is cut off (open) at the biceps: it was made for a camera sitting right behind the shoulders. In this game the camera is further back,
    so the cut-off ends showed up in the middle of the screen as big dark ellipses and the left forearm seemed to float. Fix: every frame, stretch each sleeve from the wrist toward a fixed
    point below/behind the camera, so the arms run off the bottom of the screen like they should. Hands and fingers are not touched (vertex weights), and it works for every clip. */
-function armExtend(am,hl,hr,k,par){try{
-/* The arms model is a sleeve cut off (open) at the biceps. The arm itself is left exactly as animated (no bending, no stretching, so no texture streaks).
-   Instead a plain sleeve tube, the same colour as the sleeve, is hung on each open end and runs down the arm's own line until it is below the screen. */
+function armExtend(am,hl,hr,k){try{
 const geo=am.geometry,g4=(a,i,j)=>j==0?a.getX(i):j==1?a.getY(i):j==2?a.getZ(i):a.getW(i);
-const si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,uv=geo.attributes.uv,bn=am.skeleton.bones,n=si.count,
+if(!geo.attributes.aExt){const si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,bn=am.skeleton.bones,n=si.count,ex=new Float32Array(n),sd=new Float32Array(n),
 isL=bn.map(b=>/(^|[_.])L([_.]|$)/.test(b.name)),isR=bn.map(b=>/(^|[_.])R([_.]|$)/.test(b.name)),isH=bn.map(b=>/^(Bone_[LR]\.|Hand_)/.test(b.name));
-const v1=new T.Vector3(),vt=new T.Vector3(),ve=new T.Vector3(),vi=new T.Vector3(),ax=new T.Vector3(),vz=new T.Vector3(),vp=new T.Vector3(),qq=new T.Quaternion(),vs=new T.Vector3(),UP=new T.Vector3(0,1,0),sides=[null,null];
-const thin=a=>{const st=Math.max(1,Math.floor(a.length/40)),o=[];for(let q=0;q<a.length;q+=st)o.push(a[q]);return o.length?o:[0]};
-/* same material as the arms (so it is lit exactly like them), but with a flat colour instead of the texture maps */
-const tubeMat=()=>{const m=am.material.clone();m.skinning=false;m.map=null;m.normalMap=null;m.color.setRGB(1,1,1);m.roughnessMap=null;m.metalnessMap=null;m.aoMap=null;m.emissiveMap=null;m.side=T.DoubleSide;return m};
-const tubes=[0,1].map(()=>{const m=new T.Mesh(new T.CylinderGeometry(1,1,1,24,1,true),tubeMat());m.frustumCulled=false;m.matrixAutoUpdate=false;par.add(m);return m});
-/* the sleeve end = vertices with no hand weight that are farthest from the hand; the "mid" band is further up the forearm and gives the direction of the arm */
-const pick=()=>{am.skeleton.update();let cv=null;try{const im=am.material.map.image,c=document.createElement('canvas');c.width=im.width;c.height=im.height;const cx=c.getContext('2d');cx.drawImage(im,0,0);cv={cx,w:c.width,h:c.height}}catch(e){}
-for(let side=0;side<2;side++){(side?hr:hl).getWorldPosition(v1);const c=[];let mx=0;for(let i=0;i<n;i++){let l=0,r=0,h=0;for(let j=0;j<4;j++){const w=g4(sw,i,j),b=g4(si,i,j);if(isL[b])l+=w;else if(isR[b])r+=w;if(isH[b])h+=w}if(h>.01||(side?r:l)<.5)continue;am.boneTransform(i,vt);vt.applyMatrix4(am.matrixWorld);const d=vt.distanceTo(v1);c.push([i,d]);if(d>mx)mx=d}
-const end=c.filter(q=>q[1]>mx*.9).map(q=>q[0]),mid=c.filter(q=>q[1]>mx*.66&&q[1]<mx*.78).map(q=>q[0]);sides[side]={e:thin(end),m:thin(mid.length?mid:end)};
-if(cv){try{let R=0,G=0,B=0,N=0;for(const i of sides[side].e.concat(sides[side].m)){const d=cv.cx.getImageData(Math.min(cv.w-9,Math.max(0,Math.floor(uv.getX(i)*cv.w)-4)),Math.min(cv.h-9,Math.max(0,Math.floor(uv.getY(i)*cv.h)-4)),9,9).data;for(let q=0;q<d.length;q+=4){R+=d[q];G+=d[q+1];B+=d[q+2];N++}}if(N)tubes[side].material.color.setRGB(1,1,1);
-/* a small piece of the sleeve cloth cut out of the arm texture, tiled (mirrored, so no seams) along the tube */
-{const ids=sides[side].m,us=ids.map(i=>uv.getX(i)).sort((a,b)=>a-b),vs2=ids.map(i=>uv.getY(i)).sort((a,b)=>a-b),cu=us[us.length>>1],cvv=vs2[vs2.length>>1],S=56,cc=document.createElement('canvas');cc.width=cc.height=S;
-cc.getContext('2d').drawImage(cv.cx.canvas,Math.min(cv.w-S,Math.max(0,Math.floor(cu*cv.w)-S/2)),Math.min(cv.h-S,Math.max(0,Math.floor(cvv*cv.h)-S/2)),S,S,0,0,S,S);
-const tx=new T.CanvasTexture(cc);tx.wrapS=tx.wrapT=T.MirroredRepeatWrapping;tx.encoding=T.LinearEncoding;tx.anisotropy=4;tubes[side].material.map=tx;tubes[side].material.needsUpdate=true}}catch(e){}}}};
-const upd=(i,cam)=>{if(!sides[0])pick();const S=sides[i],th=Math.tan(cam.fov*Math.PI/360);
-ve.set(0,0,0);const pe=S.e.map(j=>{am.boneTransform(j,vt);return vt.clone().applyMatrix4(am.matrixWorld)});pe.forEach(p=>ve.add(p));ve.multiplyScalar(1/pe.length);
-vi.set(0,0,0);S.m.forEach(j=>{am.boneTransform(j,vt);vi.add(vt.applyMatrix4(am.matrixWorld))});vi.multiplyScalar(1/S.m.length);
-let rr=0;pe.forEach(p=>rr+=p.distanceTo(ve));rr=Math.max(.02,rr/pe.length)*1.04;
-ax.copy(ve).sub(vi);if(ax.lengthSq()<1e-10)ax.set(0,-1,0);ax.normalize();
-/* run the tube from the open sleeve end to that arm's shoulder, a fixed spot just behind the camera and off the bottom corner (like a real upper arm).
-   Before, it ran along the forearm's line until off screen, so when the hand went up (reload) the tube shot across the whole screen. */
-vz.set(ARMSH[i][0],ARMSH[i][1],ARMSH[i][2]).applyMatrix4(cam.matrixWorld);ax.copy(vz).sub(ve);let len=ax.length();if(len<1e-4){ax.set(0,-1,0);len=.1}ax.normalize();len+=.1;
-vp.copy(ve).addScaledVector(ax,len/2-.05);qq.setFromUnitVectors(UP,ax);vs.set(rr,len+.05,rr);tubes[i].matrixWorld.compose(vp,qq,vs);if(tubes[i].material.map)tubes[i].material.map.repeat.set(Math.max(2,Math.round(6.283*rr/.1)),Math.max(1,len/.1))};
-tubes.forEach((t,i)=>{t.onBeforeRender=(r,sc,cam)=>upd(i,cam)})
-}catch(e){console.warn('[arms] could not extend the sleeves',e)}}
+for(let i=0;i<n;i++){let l=0,r=0,h=0;for(let j=0;j<4;j++){const w=g4(sw,i,j),b=g4(si,i,j);if(isL[b])l+=w;else if(isR[b])r+=w;if(isH[b])h+=w}sd[i]=l>=r?0:1;ex[i]=Math.max(0,1-Math.min(1,h))}
+geo.setAttribute('aExt',new T.BufferAttribute(ex,1));geo.setAttribute('aSide',new T.BufferAttribute(sd,1))}
+const U={hl:{value:new T.Vector3()},hr:{value:new T.Vector3()},ul:{value:new T.Vector3(0,0,1)},ur:{value:new T.Vector3(0,0,1)},sl:{value:0},sr:{value:0},dw:{value:0}},om=am.material,mt=om.clone();mt.skinning=om.skinning;mt.vertexTangents=om.vertexTangents;am.material=mt;
+mt.onBeforeCompile=sh=>{if(!/#include <skinning_vertex>/.test(sh.vertexShader)||sh.vertexShader.indexOf('void main() {')<0)return;
+Object.assign(sh.uniforms,{uHL:U.hl,uHR:U.hr,uUL:U.ul,uUR:U.ur,uSL:U.sl,uSR:U.sr,uDw:U.dw});
+sh.vertexShader=sh.vertexShader.replace('void main() {','attribute float aExt;\nattribute float aSide;\nuniform vec3 uHL;\nuniform vec3 uHR;\nuniform vec3 uUL;\nuniform vec3 uUR;\nuniform float uSL;\nuniform float uSR;\nuniform float uDw;\nvoid main() {')
+.replace('#include <skinning_vertex>','#include <skinning_vertex>\n{vec3 h=mix(uHL,uHR,aSide);float dl=length(transformed-h);transformed+=mix(uUL,uUR,aSide)*(mix(uSL,uSR,aSide)*aExt*max(dl-uDw,0.0));}')};
+mt.customProgramCacheKey=()=>'armext1';mt.needsUpdate=true;
+const v1=new T.Vector3(),v2=new T.Vector3(),inv=new T.Matrix4(),SH=[new T.Vector3(-.16,-.42,.12),new T.Vector3(.08,-.8,-.12)],DMAX=.46*k,DW=.07*k;
+am.onBeforeRender=(r,sc,cam)=>{inv.copy(am.matrixWorld).invert();
+[[hl,SH[0],U.hl,U.ul,U.sl],[hr,SH[1],U.hr,U.ur,U.sr]].forEach(([b,sp,uh,uu,us])=>{b.getWorldPosition(v1);v2.copy(sp).applyMatrix4(cam.matrixWorld);
+us.value=Math.max(0,(v1.distanceTo(v2)*1.15-DMAX)/(DMAX-DW));uh.value.copy(v1).applyMatrix4(inv);uu.value.copy(v2).applyMatrix4(inv).sub(uh.value).normalize()});
+U.dw.value=DW/(am.matrixWorld.getMaxScaleOnAxis()||1)}}catch(e){console.warn('[arms] could not extend the sleeves',e)}}
 /* puts the animated arms on the gun. Returns 0 (and changes nothing) if anything about the rig is not as expected, so the old arms are used instead */
 function addRig(g){if(!S.am||!g.hp)return 0;if(!MD.arms){console.warn('[arms] pack was not loaded yet when the gun was built');return 0}
 const F=m=>{console.warn('[arms] animated arms not used:',m);return 0};try{const rg=T.SkeletonUtils.clone(MD.arms.scene),W=new T.Group(),mix=new T.AnimationMixer(rg),clips=MD.arms.clips,A={};
@@ -2302,14 +2329,14 @@ cen=a=>a.reduce((s,q)=>s.add(q),new T.Vector3()).multiplyScalar(1/a.length);
 const cR=cen(pts(rf,300)),cS=cen(pts(sl,300)),cM=cen(pts(mg,300));
 const f=cS.clone().sub(cR).normalize();let u=cR.clone().sub(cM);u.addScaledVector(f,-u.dot(f));if(u.lengthSq()<1e-9)return F('could not work out which way is up on the rifle');u.normalize();
 const Q=basisQuat(f,u),pr=hr.getWorldPosition(new T.Vector3()),pl=hl.getWorldPosition(new T.Vector3()),hd=pr.distanceTo(pl),gd=g.hp.r.distanceTo(g.hp.l);
-if(!(hd>1e-6&&gd>1e-4))return F('hand/grip distances are zero (hands '+hd+', gun '+gd+')');let k=gd/hd;/* keep the arm size sane even if the model's grip points are odd *//* never shrink the arms below .9: a small k (short hand spacing on the gun) made thin stick arms */k=Math.min(1.1,Math.max(.9,k));/* capped at 1.1: bigger made giant arms on long gun models */console.log('[arms] scale',k.toFixed(2),'(hand spacing on the gun '+gd.toFixed(2)+' / on the arms '+hd.toFixed(2)+')');
-/* line the arms up on the shooting hand (weight .75) so any extra spacing ends on the handguard, not the grip */const mr=pr.clone().addScaledVector(pl.clone().sub(pr),.25),mgp=g.hp.r.clone().addScaledVector(g.hp.l.clone().sub(g.hp.r),.25);
+if(!(hd>1e-6&&gd>1e-4))return F('hand/grip distances are zero (hands '+hd+', gun '+gd+')');let k=gd/hd;/* keep the arm size sane even if the model's grip points are odd */k=Math.min(1.4,Math.max(.5,k));console.log('[arms] scale',k.toFixed(2),'(hand spacing on the gun '+gd.toFixed(2)+' / on the arms '+hd.toFixed(2)+')');
+const mr=pr.clone().add(pl).multiplyScalar(.5),mgp=g.hp.r.clone().add(g.hp.l).multiplyScalar(.5);
 W.quaternion.copy(Q);W.scale.setScalar(k);W.position.copy(mgp).sub(mr.multiplyScalar(k).applyQuaternion(Q));
 if(![W.position.x,W.position.y,W.position.z,Q.w,k].every(isFinite))return F('rig placement came out as NaN');
 /* which bone carries the rifle: the game's own gun (and its sights, flash, etc.) is parented to it so it moves with the animation */
 const si=rf.geometry.attributes.skinIndex,sw=rf.geometry.attributes.skinWeight,cn={},gc=(at,i,j)=>j==0?at.getX(i):j==1?at.getY(i):j==2?at.getZ(i):at.getW(i);for(let i=0;i<si.count;i++)for(let j=0;j<4;j++){const w=gc(sw,i,j);if(w>.1){const b=gc(si,i,j);cn[b]=(cn[b]||0)+w}}
 let bi=-1,bm=0;for(const q in cn)if(cn[q]>bm){bm=cn[q];bi=+q}const B=rf.skeleton.bones[bi];if(!B)return F('could not find the bone that carries the rifle');
-g.add(W);g.updateMatrixWorld(true);armExtend(am,hl,hr,k,W);
+g.add(W);g.updateMatrixWorld(true);armExtend(am,hl,hr,k);
 /* MAGAZINE: the reload clip moves a bone called Pmag (mag out, into the left hand, back in). Hang the game gun's own mag on that bone so you actually see it. */
 let pk=null,mo=null;{let PB=null;rg.traverse(x=>{if(x.isBone&&/^Pmag/i.test(x.name)&&!/end/i.test(x.name))PB=x});
 if(PB){const vis=o=>{for(;o&&o!==g;o=o.parent)if(!o.visible)return 0;return 1},inW=o=>{for(;o;o=o.parent)if(o===W)return 1;return 0},
@@ -2334,12 +2361,6 @@ const H=new T.Group();H.matrixAutoUpdate=false;H.matrix.copy(B.matrixWorld).inve
 g.children.slice().forEach(c=>{if(c!==W)H.add(c)});
 ms.forEach(m=>{if(m!==am)m.visible=false});
 g.rig={mix,A,cur:null,wk:0,ow:0,pk,mo,rg,_v:new T.Vector3()};
-/* HIP SPOT (COD style): the arms always sit in the same place on screen, whatever the gun model, and the gun sits in the hands.
-   The pack's Head_Cam bone (between the shoulders) is put at ARMOFF in front of the view camera. Before, the spot came from the gun model's
-   guessed grip, so long models pushed the arms far out and the sleeves stretched across the screen. */
-try{let HC=null;rg.traverse(x=>{if(x.isBone&&/^Head_Cam/i.test(x.name)&&!/end/i.test(x.name))HC=x});
-if(HC){g.updateMatrixWorld(true);const cw=HC.getWorldPosition(new T.Vector3()).sub(g.position),h=[ARMOFF[0]*k-cw.x,ARMOFF[1]*k-cw.y,ARMOFF[2]*k-cw.z];
-if(h.every(isFinite)&&cw.length()<2){g.hip=h;console.log('[arms] hip spot from Head_Cam',h.map(n=>+n.toFixed(3)))}}}catch(e){console.warn('[arms] no Head_Cam hip spot',e)}
 mix.addEventListener('finished',e=>{if(g.rig.cur===e.action)g.rig.cur=null});
 g.act=n=>{const r=g.rig,a=r.A[n];if(!a)return;a.reset();a.timeScale=n=='reload'?1.65/1.6:1;a.setEffectiveWeight(1);a.play();r.cur=a};
 return 1}catch(e){console.warn('[arms] animated arms crashed, using basic arms:',e);return 0}}
