@@ -585,7 +585,7 @@ function bootEnd(force){const b=$('boot'),er=$('berr');if(!b)return;if(!force&&E
 const DEFAULT_CHAR='/characters/default.glb?v=1',CHAR_VARIETY=false;
 async function loadModels(){let bad=0;try{if(!T.GLTFLoader){ST='err';ERR.push('Model loader failed to load (blocked by the network?)');return}
 const ac=new AbortController(),to=setTimeout(()=>ac.abort(),20000);say('Contacting server…');
-const m=await (await fetch('/api/manifest',{signal:ac.signal})).json();clearTimeout(to);SKG=m.skinGuns||{};STORE.out=m.outfits||[];STORE.acc=m.accessories||[];STORE.bod=m.bodies||[];STORE.cfg=m.store||{};MPH.list=(m.menu||[]).map(x=>x.url);MPH.list.forEach(u=>{const im=new Image();im.src=u});(m.skins||[]).forEach(x=>SK.push([x.name,'#888',x.url,x.key]));menus();
+const m=await (await fetch('/api/manifest',{signal:ac.signal})).json();clearTimeout(to);SKG=m.skinGuns||{};STORE.out=m.outfits||[];STORE.acc=m.accessories||[];STORE.bod=m.bodies||[];STORE.cfg=m.store||{};MPH.list=(m.menu||[]).map(x=>x.url);MPH.list.forEach(u=>{const im=new Image();im.src=u});(m.skins||[]).forEach(x=>SK.push(skinInfo(x)));menus();
 const ld=u=>new Promise(r=>{const t=setTimeout(()=>{ERR.push(nm+': timed out after 3 minutes');r(null)},180000),nm=decodeURIComponent(u.split('/').pop());try{if(/\.obj$/i.test(u.split('?')[0])){if(!T.OBJLoader){clearTimeout(t);ERR.push(nm+': OBJ loader not available');r(null);return}new T.OBJLoader().load(u,o=>{clearTimeout(t);o.traverse(x=>{if(x.isMesh){if(!x.geometry.attributes.normal)x.geometry.computeVertexNormals();x.material=new T.MeshLambertMaterial({color:0xb4b4b4,side:T.DoubleSide})}});r(o)},x=>say('Loading '+nm+(x.total?' '+Math.round(x.loaded/x.total*100)+'%':'')),e=>{clearTimeout(t);ERR.push(nm+': '+((e&&e.message)||'could not be read'));r(null)});return}if(!window.SGL){const g0=new T.GLTFLoader();if(T.DRACOLoader){const d=sharedDraco();d.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/');g0.setDRACOLoader(d)}if(window.MeshoptDecoder)g0.setMeshoptDecoder(window.MeshoptDecoder);window.SGL=g0}const gl=window.SGL;gl.load(u,g=>{clearTimeout(t);g.scene.userData.cid=CA.push(g.animations||[])-1;r(g.scene)},x=>say('Loading '+nm+(x.total?' '+Math.round(x.loaded/x.total*100)+'%':' '+Math.round(x.loaded/1048576)+' MB')),e=>{clearTimeout(t);ERR.push(nm+': '+((e&&e.message)||'could not be read'));r(null)})}catch(e){clearTimeout(t);ERR.push(nm+': '+e.message);r(null)}});
 const gk=Object.keys(m.guns||{});m.chars=CHAR_VARIETY?[DEFAULT_CHAR].concat(m.chars||[]):[DEFAULT_CHAR];m.maps=m.maps||[];m.skins=m.skins||[];m.optics=m.optics||[];m.attachments=m.attachments||[];BT=gk.length+m.chars.length+m.maps.length+m.optics.length+m.attachments.length;bprog();const LQ=[],LMAX=TOUCHDEV?1:6;let LA=0;const pump=()=>{while(LA<LMAX&&LQ.length){const [u,res]=LQ.shift();LA++;ld(u).then(g=>{LA--;res(g);pump()})}},ld0=u=>new Promise(res=>{LQ.push([u,res]);pump()}),ldc=u=>ld0(u).then(g=>{BD++;bprog();return g});
 const [gr,cr,mr,orr,atr]=await Promise.all([Promise.all(gk.map(k=>ldc(m.guns[k]))),Promise.all(m.chars.map(u=>ldc(u))),Promise.all(m.maps.map(x=>ldc(x.url))),Promise.all(m.optics.map(x=>ldc(x.url))),Promise.all(m.attachments.map(x=>ldc(x.url)))]);
@@ -605,7 +605,7 @@ try{await loadPack()}catch(e){console.warn('anim pack',e)}try{if(S.am)await load
 ST='ok';}catch(e){ST='err';ERR.push('Could not load models: '+(e.name=='AbortError'?'the server did not answer in 20 seconds':e.message))}}
 const TX={},tex=u=>TX[u]||(TX[u]=(t=>{t.flipY=false;return t})(new T.TextureLoader().setCrossOrigin('anonymous').load(u)));
 async function upl(key,f,st){try{if(!AS||!DB){st.textContent='Storage unavailable here';return}st.textContent='Reading…';const buf=await f.arrayBuffer();if(!(await parseGlb(buf.slice(0),key))){st.textContent='Not a valid .glb';return}st.textContent='Uploading…';const r=await AS.upload(new Blob([JSON.stringify({b64:b64(buf)})],{type:'application/json'}));await DB.doc('models/'+key).set({id:r.id,name:f.name});st.textContent='Saved: '+f.name}catch(e){st.textContent='Failed: '+(e.code||e.message)}}
-const TXP={},texP=u=>TXP[u]||(TXP[u]=(()=>{const t=new T.Texture();t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=1;const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{let mx=1024;try{mx=Math.min(mx,ren.capabilities.maxTextureSize||mx)}catch(e){}let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,mx/Math.max(w,h));if(k<1){w=Math.max(1,Math.round(w*k));h=Math.max(1,Math.round(h*k))}const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);t.image=c;t.needsUpdate=true;try{if(typeof buildVM=='function'&&P&&vm&&!running)buildVM()}catch(e){}};im.onerror=()=>console.warn('skin failed to load',u);im.src=u;return t})());
+const TXP={},texP=u=>TXP[u]||(TXP[u]=(()=>{const t=new T.Texture();t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=1;const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{let mx=/_anim\d+x\d+/i.test(u)?2048:1024;/* animated sprite sheets keep up to 2048 px so each frame stays sharp */try{mx=Math.min(mx,ren.capabilities.maxTextureSize||mx)}catch(e){}let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,mx/Math.max(w,h));if(k<1){w=Math.max(1,Math.round(w*k));h=Math.max(1,Math.round(h*k))}const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);t.image=c;t.needsUpdate=true;try{if(typeof buildVM=='function'&&P&&vm&&!running)buildVM()}catch(e){}};im.onerror=()=>console.warn('skin failed to load',u);im.src=u;return t})());
  
 /* auto-orient: works out length / up / muzzle direction of ANY gun or optic model and returns a rotation that makes it face -Z with its top at +Y */
 function samplePts(o){o.updateMatrixWorld(true);const P=[],v=new T.Vector3();o.traverse(x=>{if(!x.isMesh||!x.geometry||!x.geometry.attributes.position)return;const a=x.geometry.attributes.position,st=Math.max(1,Math.floor(a.count/5000));for(let i=0;i<a.count;i+=st){v.fromBufferAttribute(a,i).applyMatrix4(x.matrixWorld);P.push([v.x,v.y,v.z])}});return P}
@@ -631,6 +631,16 @@ const L=sz[ax]||1,lo=[1e9,-1e9],hi=[1e9,-1e9];
 Q.forEach(([a,u])=>{const t=(a-mn[ax])/L;if(t<.15){lo[0]=Math.min(lo[0],u);lo[1]=Math.max(lo[1],u)}if(t>.85){hi[0]=Math.min(hi[0],u);hi[1]=Math.max(hi[1],u)}});
 return{ax,up,s:(lo[1]-lo[0])<(hi[1]-hi[0])?-1:1}}
 /* give every gun mesh its own side-projected UVs so any skin image wraps the gun cleanly, whatever the model's own UV layout is */
+/* ===== ANIMATED GUN SKINS =====
+   Made by the file name (the upload only keeps letters, numbers, dot, dash, space and _). Put these tags in the name of the skin picture:
+     _anim8x4_12fps   sprite sheet: 8 columns x 4 rows of frames (read left to right, top to bottom), played at 12 frames per second (fps is optional, default 10)
+     _scroll          the pattern slides along the gun        _pulse   the skin brightens and dims        _hue   the colours cycle like a rainbow
+   Tags can be mixed, e.g.  Neon Flow_anim8x4_12fps_pulse.jpg  . The tags are removed from the name players see. */
+const GSK={t:{value:0}};(function tick(){GSK.t.value=performance.now()/1000;requestAnimationFrame(tick)})();
+function skinInfo(x){let n=String(x.name||''),an=null;const m=n.match(/_anim(\d+)x(\d+)(?:_(\d+)fps)?/i);
+if(m){an={c:Math.max(1,Math.min(64,+m[1])),r:Math.max(1,Math.min(64,+m[2])),fps:Math.max(1,Math.min(60,+m[3]||10))};n=n.replace(m[0],'')}
+n=n.replace(/_(scroll|pulse|hue)(?=_|$)/ig,(q,f)=>{an=an||{c:1,r:1,fps:10};an[f.toLowerCase()]=1;return ''}).replace(/^_+|_+$/g,'').trim()||String(x.name||'');
+return [n,'#888',x.url,x.key,an]}
 /* SKIN_TILE: size of one picture repeat as a fraction of the gun's length. Smaller = finer pattern, bigger = larger pattern. */
 const SKIN_TILE=.55;
 function bakeUV(o,I,bb){o.updateMatrixWorld(true);const v=new T.Vector3(),n=new T.Vector3(),wd=3-I.ax-I.up,mn=[bb.min.x,bb.min.y,bb.min.z],mx=[bb.max.x,bb.max.y,bb.max.z],LA=Math.max(1e-4,mx[I.ax]-mn[I.ax]),LU=Math.max(1e-4,mx[I.up]-mn[I.up]),LD=Math.max(1e-4,mx[wd]-mn[wd]),TL=Math.max(LA,LU,LD)*SKIN_TILE;
@@ -642,10 +652,37 @@ let U,V;if(nw>=na&&nw>=nu){U=a/LA;V=u/LU}else if(nu>=na){U=a/LA;V=d/LD}else{U=d/
 g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setAttribute('gP',new T.BufferAttribute(gp,3));g.setAttribute('gN',new T.BufferAttribute(gn,3))})}
 /* Gun skin material: the picture is looked up per pixel from the 3 sides of the gun (side, top, front) and blended by the surface direction, at ONE even scale.
    The old way picked one flat projection per vertex and stretched it over the gun's box, which smeared the picture on curved parts and stretched it along the barrel. */
-function gunSkinMat(map){const m=new T.MeshLambertMaterial({map,side:T.DoubleSide});if(map.wrapS!==T.MirroredRepeatWrapping){map.wrapS=map.wrapT=T.MirroredRepeatWrapping;if(map.image)map.needsUpdate=true}
-m.onBeforeCompile=sh=>{sh.vertexShader='attribute vec3 gP;\nattribute vec3 gN;\nvarying vec3 vgP;\nvarying vec3 vgN;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvgP=gP;vgN=gN;');
-sh.fragmentShader='varying vec3 vgP;\nvarying vec3 vgN;\n'+sh.fragmentShader.replace('#include <map_fragment>','#ifdef USE_MAP\nvec3 bw=pow(abs(normalize(vgN)),vec3(5.0));bw/=(bw.x+bw.y+bw.z+1e-5);vec4 tx=texture2D(map,vgP.zy)*bw.x+texture2D(map,vgP.xz)*bw.y+texture2D(map,vgP.xy)*bw.z;diffuseColor*=mapTexelToLinear(tx);\n#endif')};
-m.customProgramCacheKey=()=>'gunskin3';return m}
+function gunSkinMat(map,an){const fr=!!(an&&an.c*an.r>1),m=new T.MeshLambertMaterial({map,side:T.DoubleSide});
+if(fr){/* sprite sheet: frames are cut out in the shader, so no mip-maps / wrapping on the picture itself */map.generateMipmaps=false;map.minFilter=T.LinearFilter;map.wrapS=map.wrapT=T.ClampToEdgeWrapping;if(map.image)map.needsUpdate=true}
+else if(map.wrapS!==T.MirroredRepeatWrapping){map.wrapS=map.wrapT=T.MirroredRepeatWrapping;if(map.image)map.needsUpdate=true}
+const df={};if(fr){df.GS_FR=1;df.GS_C=an.c.toFixed(1);df.GS_R=an.r.toFixed(1);df.GS_FPS=an.fps.toFixed(2)}if(an&&an.scroll)df.GS_SCROLL=1;if(an&&an.pulse)df.GS_PULSE=1;if(an&&an.hue)df.GS_HUE=1;m.defines=df;
+m.onBeforeCompile=sh=>{sh.uniforms.uT=GSK.t;sh.vertexShader='attribute vec3 gP;\nattribute vec3 gN;\nvarying vec3 vgP;\nvarying vec3 vgN;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvgP=gP;vgN=gN;');
+sh.fragmentShader='varying vec3 vgP;\nvarying vec3 vgN;\nuniform float uT;\n'+sh.fragmentShader.replace('#include <map_pars_fragment>',`#include <map_pars_fragment>
+vec2 gsM(vec2 p){vec2 q=mod(p,2.0);return mix(q,2.0-q,step(1.0,q));}
+#ifdef GS_FR
+vec4 gsS(vec2 p,float f){vec2 u=gsM(p)*.994+.003;float cx=mod(f,GS_C),cy=floor(f/GS_C);return texture2D(map,(vec2(cx,GS_R-1.0-cy)+u)/vec2(GS_C,GS_R));}
+#endif
+vec4 gsTap(vec2 p){
+#ifdef GS_FR
+float fn=GS_C*GS_R,fp=uT*GS_FPS,f0=mod(floor(fp),fn),f1=mod(f0+1.0,fn);return mix(gsS(p,f0),gsS(p,f1),smoothstep(0.0,1.0,fract(fp)));
+#else
+return texture2D(map,p);
+#endif
+}`).replace('#include <map_fragment>',`#ifdef USE_MAP
+vec3 bw=pow(abs(normalize(vgN)),vec3(5.0));bw/=(bw.x+bw.y+bw.z+1e-5);vec3 gp=vgP;
+#ifdef GS_SCROLL
+gp.x+=uT*.15;
+#endif
+vec4 tx=gsTap(gp.zy)*bw.x+gsTap(gp.xz)*bw.y+gsTap(gp.xy)*bw.z;tx=mapTexelToLinear(tx);
+#ifdef GS_HUE
+float ha=uT*1.2,hc=cos(ha),hs=sin(ha);mat3 hm=mat3(.299+.701*hc+.168*hs,.299-.299*hc-.328*hs,.299-.3*hc+1.25*hs,.587-.587*hc+.33*hs,.587+.413*hc+.035*hs,.587-.588*hc-1.05*hs,.114-.114*hc-.497*hs,.114-.114*hc+.292*hs,.114+.886*hc-.203*hs);tx.rgb=clamp(hm*tx.rgb,0.0,1.0);
+#endif
+#ifdef GS_PULSE
+tx.rgb*=.8+.35*(.5+.5*sin(uT*3.0));
+#endif
+diffuseColor*=tx;
+#endif`)};
+m.customProgramCacheKey=()=>'gunskin4';return m}
 /* where on a gun model the optic / muzzle / magazine / grip belong (model space) */
 function gunAnchors(o,I,bb){const mn=[bb.min.x,bb.min.y,bb.min.z],mx=[bb.max.x,bb.max.y,bb.max.z],wd=3-I.ax-I.up,Q=[],v=new T.Vector3();o.updateMatrixWorld(true);
 o.traverse(x=>{if(!x.isMesh||!x.geometry||!x.geometry.attributes.position)return;const a=x.geometry.attributes.position,st=Math.max(1,Math.floor(a.count/6000));for(let i=0;i<a.count;i+=st){v.fromBufferAttribute(a,i).applyMatrix4(x.matrixWorld);Q.push([v.getComponent(I.ax),v.getComponent(I.up)])}});
@@ -717,7 +754,7 @@ if(img)bakeUV(qg,I,bb);AN=gunAnchors(qg,I,bb);bb.getCenter(c2);qg.position.copy(
 else{const bb=skinBox(o,src),z=new T.Vector3(),c=bb.getCenter(new T.Vector3());bb.getSize(z);k=size/z.y;o.position.set(-c.x,-bb.min.y,-c.z);w.add(o);w.scale.setScalar(k);try{w.updateMatrixWorld(true);let pb=skinBox(w),h=pb.max.y-pb.min.y;if(isFinite(h)&&h>1e-6&&Math.abs(h-size)>size*.1){w.scale.multiplyScalar(size/h);w.updateMatrixWorld(true);pb=skinBox(w);h=pb.max.y-pb.min.y;w.position.y-=pb.min.y}w.userData.hgt=h;/* place the body by what is actually drawn: measure, nudge by one unit to learn how the drawn position responds, then move it so the feet are on the floor and the body is centred */
 for(let pass=0;pass<2;pass++){const ax=['x','y','z'],m0=skinBox(w),tg=[(m0.min.x+m0.max.x)/2,m0.min.y,(m0.min.z+m0.max.z)/2];const cur=[tg[0],tg[1],tg[2]];ax.forEach((A,i)=>{w.position[A]+=1;w.updateMatrixWorld(true);const m1=skinBox(w),c1=[(m1.min.x+m1.max.x)/2,m1.min.y,(m1.min.z+m1.max.z)/2][i];w.position[A]-=1;const sl=c1-cur[i];if(isFinite(sl)&&Math.abs(sl)>.05)w.position[A]-=cur[i]/sl});w.updateMatrixWorld(true)}const fb=skinBox(w);console.log('[char] mannequin height in game units:',h.toFixed(2),'| placed: feet y',fb.min.y.toFixed(2),'centre x',((fb.min.x+fb.max.x)/2).toFixed(2),'z',((fb.min.z+fb.max.z)/2).toFixed(2))}catch(e){console.warn('[char] could not measure model',e)}}
 o.traverse(x=>{if(!x.isMesh||!x.material)return;
-if(img){/* a camo replaces the gun's own material with a plain one. If the gun is a skinned model (rigged .glb) the new material must be told to skin, and keep morph targets, or three draws the mesh unskinned in the wrong space and the gun vanishes */const sk=!!x.isSkinnedMesh,mt=o0=>{const m=gunSkinMat(texP(q[2]));if(sk)m.skinning=true;if(o0&&o0.morphTargets)m.morphTargets=true;if(o0&&o0.morphNormals)m.morphNormals=true;m.needsUpdate=true;return m};x.material=Array.isArray(x.material)?x.material.map(mt):mt(x.material);return}
+if(img){/* a camo replaces the gun's own material with a plain one. If the gun is a skinned model (rigged .glb) the new material must be told to skin, and keep morph targets, or three draws the mesh unskinned in the wrong space and the gun vanishes */const sk=!!x.isSkinnedMesh,mt=o0=>{const m=gunSkinMat(texP(q[2]),q[4]);if(sk)m.skinning=true;if(o0&&o0.morphTargets)m.morphTargets=true;if(o0&&o0.morphNormals)m.morphNormals=true;m.needsUpdate=true;return m};x.material=Array.isArray(x.material)?x.material.map(mt):mt(x.material);return}
 const fix=m=>{m=m.clone();if(!gun){m.side=T.DoubleSide;m.skinning=true;/* this renderer outputs linear colour, so an sRGB-decoded texture comes out almost black: decode it as linear and let the texture light itself a little so the character never disappears into a dark scene */if(m.map){m.map.encoding=T.LinearEncoding;m.map.needsUpdate=true;if(m.emissive){m.emissive.set(0xffffff);m.emissiveMap=m.map;m.emissiveIntensity=.55}}if(!fix.lg){fix.lg=1;console.log('[char] material: '+m.type+', texture '+(m.map?'yes':'NO')+', skinning '+m.skinning)}}if(gun){if(m.metalness!==undefined){m.metalness=Math.min(m.metalness,.3);m.roughness=Math.max(m.roughness||0,.5)}if(si&&!q[2]&&m.color)m.color.set(q[1])}return m};
 x.material=Array.isArray(x.material)?x.material.map(fix):fix(x.material)});return w}
 /* ---------- menus ---------- */
@@ -1644,7 +1681,7 @@ const tabs=h('div','ltabs');['Weapon','Attachments','Camo'].forEach((n,i)=>{cons
 const body=h('div','lbody');
 if(LD.tab==0){(LD.slot?SEC:PRI).forEach((k,i)=>{const o=h('button','opt'+((LD.slot?L.sec:L.pri)==i?' on':''),`<b>${WP[k].n}</b><small>${CLS[k]}</small>`);o.onclick=()=>{if(LD.slot)L.sec=i;else L.pri=i;save();ldRender()};body.append(o)})}
 else if(LD.tab==1){[['Optic','sight'],['Muzzle','muz'],['Magazine','mag'],['Grip','grip']].forEach(([lab,key])=>{body.append(h('div','sec',lab));ATT[key].forEach((a,i)=>{if(!attOK(a,gk))return;const o=h('button','opt'+(gi(key,gk)==i?' on':''),`<b>${a[0]}</b>`);o.onclick=()=>{GA(gk)[key]=i;save();ldRender()};body.append(o)})})}
-else{const g=h('div','sgrid');SK.forEach((q,i)=>{if(!skinOK(i,gk))return;const d=h('div','sw'+(skinIdx(gk)==i?' on':''),`<i></i><span>${q[0]}</span>`);const sw=d.firstChild,lk=i&&!skinOwn(i);if(lk){d.style.opacity='.5';d.querySelector('span').textContent='🔒 '+q[0]}if(q[2])sw.style.backgroundImage='url("'+q[2]+'")';else sw.style.background=q[1];d.onclick=()=>{if(lk){MNU.go('shop');return}if(i)L.gsn[gk]=q[0];else delete L.gsn[gk];save();ldRender()};g.append(d)});body.append(g)}
+else{const g=h('div','sgrid');SK.forEach((q,i)=>{if(!skinOK(i,gk))return;const d=h('div','sw'+(skinIdx(gk)==i?' on':''),`<i></i><span>${q[0]}</span>`);const sw=d.firstChild,lk=i&&!skinOwn(i);if(lk){d.style.opacity='.5';d.querySelector('span').textContent='🔒 '+q[0]}if(q[2]){sw.style.backgroundImage='url("'+q[2]+'")';if(q[4]&&q[4].c*q[4].r>1){sw.style.backgroundSize=(q[4].c*100)+'% '+(q[4].r*100)+'%';sw.style.backgroundPosition='0 0'}}else sw.style.background=q[1];d.onclick=()=>{if(lk){MNU.go('shop');return}if(i)L.gsn[gk]=q[0];else delete L.gsn[gk];save();ldRender()};g.append(d)});body.append(g)}
 right.append(tabs,body);
 foot.append(h('span','','Drag the weapon to rotate it'));
 wrap.append(h('div','ld-top','<h2>LOADOUT</h2><span>Create a class</span>'),left,mid,right,foot);root.append(wrap);body.scrollTop=sy;
