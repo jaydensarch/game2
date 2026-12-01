@@ -2328,8 +2328,8 @@ ax.copy(ve).sub(vi);if(ax.lengthSq()<1e-10)ax.set(0,-1,0);ax.normalize();
    Before, it ran along the forearm's line until off screen, so when the hand went up (reload) the tube shot across the whole screen. */
 vz.set(ARMSH[i][0],ARMSH[i][1],ARMSH[i][2]).applyMatrix4(cam.matrixWorld);ax.copy(vz).sub(ve);let len=ax.length();if(len<1e-4){ax.set(0,-1,0);len=.1}ax.normalize();len+=.1;
 vp.copy(ve).addScaledVector(ax,len/2-.05);qq.setFromUnitVectors(UP,ax);vs.set(rr,len+.05,rr);tubes[i].matrixWorld.compose(vp,qq,vs);vs.setScalar(rr*1.05);balls[i].matrixWorld.compose(ve,qq,vs);if(tubes[i].material.map)tubes[i].material.map.repeat.set(Math.max(2,Math.round(6.283*rr/.1)),Math.max(1,len/.1))};
-tubes.forEach((t,i)=>{t.onBeforeRender=(r,sc,cam)=>upd(i,cam)})
-}catch(e){console.warn('[arms] could not extend the sleeves',e)}}
+tubes.forEach((t,i)=>{t.onBeforeRender=(r,sc,cam)=>upd(i,cam)});return{tubes,balls}
+}catch(e){console.warn('[arms] could not extend the sleeves',e)}return null}
 /* puts the animated arms on the gun. Returns 0 (and changes nothing) if anything about the rig is not as expected, so the old arms are used instead */
 function addRig(g){if(!S.am||!g.hp)return 0;if(!MD.arms){console.warn('[arms] pack was not loaded yet when the gun was built');return 0}
 const F=m=>{console.warn('[arms] animated arms not used:',m);return 0};try{const rg=T.SkeletonUtils.clone(MD.arms.scene),W=new T.Group(),mix=new T.AnimationMixer(rg),clips=MD.arms.clips,A={};
@@ -2356,7 +2356,7 @@ if(![W.position.x,W.position.y,W.position.z,Q.w,k].every(isFinite))return F('rig
 /* which bone carries the rifle: the game's own gun (and its sights, flash, etc.) is parented to it so it moves with the animation */
 const si=rf.geometry.attributes.skinIndex,sw=rf.geometry.attributes.skinWeight,cn={},gc=(at,i,j)=>j==0?at.getX(i):j==1?at.getY(i):j==2?at.getZ(i):at.getW(i);for(let i=0;i<si.count;i++)for(let j=0;j<4;j++){const w=gc(sw,i,j);if(w>.1){const b=gc(si,i,j);cn[b]=(cn[b]||0)+w}}
 let bi=-1,bm=0;for(const q in cn)if(cn[q]>bm){bm=cn[q];bi=+q}const B=rf.skeleton.bones[bi];if(!B)return F('could not find the bone that carries the rifle');
-g.add(W);g.updateMatrixWorld(true);armExtend(am,hl,hr,k,W);
+g.add(W);g.updateMatrixWorld(true);const ext=armExtend(am,hl,hr,k,W);
 /* MAGAZINE: the reload clip moves a bone called Pmag (mag out, into the left hand, back in). Hang the game gun's own mag on that bone so you actually see it. */
 let pk=null,mo=null;{let PB=null;rg.traverse(x=>{if(x.isBone&&/^Pmag/i.test(x.name)&&!/end/i.test(x.name))PB=x});
 if(PB){const vis=o=>{for(;o&&o!==g;o=o.parent)if(!o.visible)return 0;return 1},inW=o=>{for(;o;o=o.parent)if(o===W)return 1;return 0},
@@ -2386,12 +2386,35 @@ g.rig={mix,A,cur:null,wk:0,ow:0,pk,mo,rg,_v:new T.Vector3()};
    so the sleeve and the upper-arm tube are one straight line (no kink, no cut-off rim). The bone lengths are never changed, so nothing stretches. */
 try{const bn=re=>{let o=null;rg.traverse(x=>{if(!o&&x.isBone&&re.test(x.name))o=x});return o};
 const U=bn(/^UpArm_L/),Fa=bn(/^Forearm_L/),Hd=bn(/^Hand_L/),Te=bn(/^BoneTwist_01L_end/)||bn(/^BoneTwist_01L/);
-if(U&&Fa&&Hd&&Te&&U.parent&&Fa.parent===U){g.updateMatrixWorld(true);const wp=o=>o.getWorldPosition(new T.Vector3());
+if(U&&Fa&&Hd&&Te&&U.parent&&U.parent.parent&&Fa.parent===U){g.updateMatrixWorld(true);const wp=o=>o.getWorldPosition(new T.Vector3());
 const Lu=wp(U).distanceTo(wp(Fa)),L2=wp(Fa).distanceTo(wp(Hd)),L1=Math.max(Lu*1.25,.3*k);
 const S=new T.Vector3(),H=new T.Vector3(),E=new T.Vector3(),J=new T.Vector3(),dr=new T.Vector3(),pp=new T.Vector3(),c1=new T.Vector3(),c2=new T.Vector3(),
-qa=new T.Quaternion(),qw=new T.Quaternion(),qp=new T.Quaternion(),POLE=new T.Vector3(-.55,-1,.15).normalize();
+qa=new T.Quaternion(),qw=new T.Quaternion(),qp=new T.Quaternion(),POLE=new T.Vector3(-.55,-1,.15).normalize(),MD1=new T.Matrix4(),MD2=new T.Matrix4(),Ap=U.parent;
 const aim=(b,from,to)=>{b.updateMatrixWorld(true);const o=wp(b);c1.copy(from).sub(o);c2.copy(to).sub(o);if(c1.lengthSq()<1e-12||c2.lengthSq()<1e-12)return;
 qa.setFromUnitVectors(c1.normalize(),c2.normalize());b.getWorldQuaternion(qw);b.parent.getWorldQuaternion(qp);b.quaternion.copy(qp.invert().multiply(qa.multiply(qw)));b.updateMatrixWorld(true)};
+/* UPPER ARM: grown straight out of the sleeve's own open edge (the exact ring of points where the model is cut), towards the shoulder.
+   Same shape as the sleeve, so it can never poke out past it like the old round tube did. */
+let rx=null;try{const geo=am.geometry,pos=geo.attributes.position,ix=geo.index,si=geo.attributes.skinIndex,bnz=am.skeleton.bones,G4=(a,i,j)=>j==0?a.getX(i):j==1?a.getY(i):j==2?a.getZ(i):a.getW(i);
+if(ix){const wid=new Map(),w=new Int32Array(pos.count),rp=[];for(let i=0;i<pos.count;i++){const kk=Math.round(pos.getX(i)*1e4)+','+Math.round(pos.getY(i)*1e4)+','+Math.round(pos.getZ(i)*1e4);let id=wid.get(kk);if(id==null){id=rp.length;wid.set(kk,id);rp.push(i)}w[i]=id}
+const ec=new Map();for(let t=0;t<ix.count;t+=3){const a=[w[ix.getX(t)],w[ix.getX(t+1)],w[ix.getX(t+2)]];for(let j=0;j<3;j++){const u=a[j],v=a[(j+1)%3],kk=u<v?u*1e6+v:v*1e6+u;ec.set(kk,(ec.get(kk)||0)+1)}}
+const adj=new Map();ec.forEach((c,kk)=>{if(c!==1)return;const u=Math.floor(kk/1e6),v=kk%1e6;(adj.get(u)||adj.set(u,[]).get(u)).push(v);(adj.get(v)||adj.set(v,[]).get(v)).push(u)});
+const seen=new Set();let ring=null;for(const st of adj.keys()){if(seen.has(st))continue;const L=[st];seen.add(st);let pr=-1,cu=st;for(let q=0;q<4096;q++){const nx=(adj.get(cu)||[]).find(n=>n!==pr&&!seen.has(n));if(nx==null)break;L.push(nx);seen.add(nx);pr=cu;cu=nx}
+let lw=0;L.forEach(id=>{const i=rp[id];for(let j=0;j<4;j++)if(/(^|[_.])L([_.]|$)/.test(bnz[G4(si,i,j)].name)&&geo.attributes.skinWeight&&G4(geo.attributes.skinWeight,i,j)>.3){lw++;break}});
+if(L.length>=8&&lw>L.length*.6&&(adj.get(cu)||[]).includes(st)&&(!ring||L.length>ring.length))ring=L}
+if(ring){const n=ring.length,vi=ring.map(id=>rp[id]),P2=new Float32Array((n+1)*2*3),N2=new Float32Array((n+1)*2*3),UV=new Float32Array((n+1)*2*2),id2=[];
+for(let i=0;i<n;i++){const a=i,b=i+1,c=n+1+i,d=n+2+i;id2.push(a,c,b,b,c,d)}
+const xg=new T.BufferGeometry();xg.setAttribute('position',new T.BufferAttribute(P2,3));xg.setAttribute('normal',new T.BufferAttribute(N2,3));xg.setAttribute('uv',new T.BufferAttribute(UV,2));xg.setIndex(id2);
+const xm=new T.Mesh(xg,ext?ext.tubes[0].material:am.material);xm.frustumCulled=false;g.add(xm);if(ext){ext.tubes[0].visible=false;ext.balls[0].visible=false}
+const RA=vi.map(()=>new T.Vector3()),cc=new T.Vector3(),xd=new T.Vector3(),rv=new T.Vector3(),gi=new T.Matrix4(),q1=new T.Vector3(),q2=new T.Vector3();
+rx=()=>{g.updateMatrixWorld(true);cc.set(0,0,0);for(let i=0;i<n;i++){am.boneTransform(vi[i],RA[i]).applyMatrix4(am.matrixWorld);cc.add(RA[i])}cc.multiplyScalar(1/n);
+xd.copy(S).sub(cc);const len=xd.length()+.15;if(!(len>.02))return;xd.normalize();gi.copy(g.matrixWorld).invert();
+let circ=0;for(let i=0;i<n;i++)circ+=RA[i].distanceTo(RA[(i+1)%n]);const nu=Math.max(2,Math.round(circ/.1)),mp=ext&&ext.tubes[0].material.map;if(mp&&mp.repeat.x!==1)mp.repeat.set(1,1);
+let acc=0;for(let i=0;i<=n;i++){const p=RA[i%n];if(i)acc+=p.distanceTo(RA[i-1]);rv.copy(p).sub(cc);rv.addScaledVector(xd,-rv.dot(xd)).normalize();
+q1.copy(p).applyMatrix4(gi);q2.copy(p).addScaledVector(xd,len).applyMatrix4(gi);const nn=rv.transformDirection(gi);
+for(const [o,q] of [[i,q1],[n+1+i,q2]]){P2[o*3]=q.x;P2[o*3+1]=q.y;P2[o*3+2]=q.z;N2[o*3]=nn.x;N2[o*3+1]=nn.y;N2[o*3+2]=nn.z}
+UV[i*2]=acc/circ*nu;UV[i*2+1]=0;UV[(n+1+i)*2]=acc/circ*nu;UV[(n+1+i)*2+1]=len/.1}
+xg.attributes.position.needsUpdate=true;xg.attributes.normal.needsUpdate=true;xg.attributes.uv.needsUpdate=true};
+console.log('[arms] upper arm grown from the sleeve edge ('+n+' points)')}}}catch(e){rx=null;console.warn('[arms] sleeve-edge upper arm not built, using the tube',e)}
 g.ik=()=>{try{if(!g.visible)return;vmC.updateMatrixWorld();g.updateMatrixWorld(true);
 S.set(ARMSH[0][0],ARMSH[0][1],ARMSH[0][2]).multiplyScalar(1).applyMatrix4(vmC.matrixWorld);Hd.getWorldPosition(H);
 const d=H.distanceTo(S);if(!(d>1e-4))return;dr.copy(H).sub(S).divideScalar(d);
@@ -2400,8 +2423,10 @@ const a=(l1*l1-L2*L2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-a*a));
 pp.copy(POLE).transformDirection(vmC.matrixWorld);pp.addScaledVector(dr,-pp.dot(dr));if(pp.lengthSq()<1e-8)pp.set(0,-1,0);pp.normalize();
 E.copy(S).addScaledVector(dr,a).addScaledVector(pp,h);
 J.copy(S).sub(E).normalize().multiplyScalar(Lu).add(E);
-U.position.copy(U.parent.worldToLocal(J.clone()));U.updateMatrixWorld(true);
-aim(U,wp(Fa),E);aim(Fa,wp(Te),H)}catch(e){if(!g.ikErr){g.ikErr=1;console.warn('[arms] arm IK failed',e)}}};
+/* move the shoulder bone (Arm_L) together with the upper arm, so the sleeve-end points that are partly tied to it stay in shape (before, they got left behind and the sleeve end bulged) */
+U.updateMatrixWorld(true);c1.copy(wp(Fa)).sub(wp(U));c2.copy(E).sub(J);if(c1.lengthSq()>1e-12&&c2.lengthSq()>1e-12){qa.setFromUnitVectors(c1.normalize(),c2.normalize());U.getWorldQuaternion(qw);U.getWorldScale(c1);
+MD1.compose(J,qa.multiply(qw),c1);U.updateMatrix();MD2.copy(U.matrix).invert();MD1.multiply(MD2);MD2.copy(Ap.parent.matrixWorld).invert().multiply(MD1);MD2.decompose(Ap.position,Ap.quaternion,Ap.scale);Ap.updateMatrixWorld(true)}
+aim(Fa,wp(Te),H);if(rx)rx()}catch(e){if(!g.ikErr){g.ikErr=1;console.warn('[arms] arm IK failed',e)}}};
 console.log('[arms] real-arm IK on (upper arm',L1.toFixed(2)+', forearm',L2.toFixed(2)+')')}}catch(e){console.warn('[arms] no arm IK',e)}
 /* HIP SPOT (COD style): the arms always sit in the same place on screen, whatever the gun model, and the gun sits in the hands.
    The pack's Head_Cam bone (between the shoulders) is put at ARMOFF in front of the view camera. Before, the spot came from the gun model's
