@@ -2284,10 +2284,10 @@ if(G&&!G.over)G.over=1;running=false;try{document.exitPointerLock()}catch(e){}$(
 if(w=='main'){MPO.closeLobby();MNU.pt=0;MNU.go('');show('main')}else if(w=='bots'){MPO.closeLobby();MNU.pt=0;MNU.go('play');show('main')}else MPO.view()};
 
 /* ====================== ANIMATED FIRST-PERSON ARMS (public/anims/fps_arms.glb) ====================== */
-/* where the arms' shoulder centre sits in front of the view camera: right, down, forward (metres). Forward .2 keeps the gun at a normal distance (not in your face) */
-const ARMOFF=[.07,-.09,-.2];
-/* shoulder spots in view-camera space (left, right): behind the camera and off the bottom corners, so the sleeve tubes always leave the screen there */
-const ARMSH=[[-.24,-.3,.08],[.26,-.32,.08]];
+/* where the arms' shoulder centre sits in front of the view camera: right, down, forward (metres). Forward .18 keeps the gun at a normal distance (not in your face); down .15 keeps the left elbow just below the screen */
+const ARMOFF=[.08,-.15,-.18];
+/* shoulder spots in view-camera space (left, right): below and off the bottom corners (left one low, so the upper arm drops down like a bent elbow), so the sleeve tubes always leave the screen there */
+const ARMSH=[[-.3,-.45,-.15],[.26,-.32,.08]];
 const ARMS_URLS=['/anims/fps_arms.glb','/anims/animated_fps_hands_rifle_animation_pack.glb'];
 function loadArms(){if(!S.am){if(!MD.armsOff){MD.armsOff=1;console.log('[arms] skipped: animated arms are switched off (this happens by default on touch devices)')}return Promise.resolve()}if(!T.GLTFLoader)return Promise.resolve();if(MD.armsP)return MD.armsP;
 MD.armsP=(async()=>{if(!window.SGL){const g0=new T.GLTFLoader();if(T.DRACOLoader){const d=sharedDraco();d.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/');g0.setDRACOLoader(d)}if(window.MeshoptDecoder)g0.setMeshoptDecoder(window.MeshoptDecoder);window.SGL=g0}
