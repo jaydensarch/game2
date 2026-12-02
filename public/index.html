@@ -2244,7 +2244,10 @@ console.warn('[arms] none of these files could be loaded:',ARMS_URLS.join(', '),
 /* The arms model is a sleeve that is cut off (open) at the biceps: it was made for a camera sitting right behind the shoulders. In this game the camera is further back,
    so the cut-off ends showed up in the middle of the screen as big dark ellipses and the left forearm seemed to float. Fix: every frame, stretch each sleeve from the wrist toward a fixed
    point below/behind the camera, so the arms run off the bottom of the screen like they should. Hands and fingers are not touched (vertex weights), and it works for every clip. */
-function armExtend(am,hl,hr,k){try{
+/* ARM LOOK SWITCH. Add ?arms=1 or ?arms=2 to the game's address to try the other versions; no ?arms (or 0) = the original arms.
+   0 = original arms   1 = sleeve end pushed off screen as one piece + thicker arms (scale never below .9, lined up on the shooting hand)   2 = thicker arms only, no sleeve push */
+const ARMMODE=Math.max(0,Math.min(2,+(new URLSearchParams(location.search).get('arms'))||0));
+function armExtendRigid(am,hl,hr,k){try{
 const geo=am.geometry,g4=(a,i,j)=>j==0?a.getX(i):j==1?a.getY(i):j==2?a.getZ(i):a.getW(i);
 if(!geo.attributes.aExt){const si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,bn=am.skeleton.bones,n=si.count,ex=new Float32Array(n),sd=new Float32Array(n),
 isL=bn.map(b=>/(^|[_.])L([_.]|$)/.test(b.name)),isR=bn.map(b=>/(^|[_.])R([_.]|$)/.test(b.name)),isH=bn.map(b=>/^(Bone_[LR]\.|Hand_)/.test(b.name));
@@ -2273,6 +2276,23 @@ uh.value.copy(v1).applyMatrix4(inv);pe.copy(ve).applyMatrix4(inv);pa.copy(va).ap
 ud.value.copy(pe).sub(uh.value);const L=ud.value.length()||1e-3;ud.value.multiplyScalar(1/L);ls.value=L;
 uu.value.copy(pa).sub(pe);const dd=uu.value.dot(ud.value);if(dd<-.35*L)uu.value.multiplyScalar(.35*L/-dd);uu.value.multiplyScalar(sm[i])})}
 }catch(e){console.warn('[arms] could not extend the sleeves',e)}}
+function armExtend(am,hl,hr,k){try{
+const geo=am.geometry,g4=(a,i,j)=>j==0?a.getX(i):j==1?a.getY(i):j==2?a.getZ(i):a.getW(i);
+if(!geo.attributes.aExt){const si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,bn=am.skeleton.bones,n=si.count,ex=new Float32Array(n),sd=new Float32Array(n),
+isL=bn.map(b=>/(^|[_.])L([_.]|$)/.test(b.name)),isR=bn.map(b=>/(^|[_.])R([_.]|$)/.test(b.name)),isH=bn.map(b=>/^(Bone_[LR]\.|Hand_)/.test(b.name));
+for(let i=0;i<n;i++){let l=0,r=0,h=0;for(let j=0;j<4;j++){const w=g4(sw,i,j),b=g4(si,i,j);if(isL[b])l+=w;else if(isR[b])r+=w;if(isH[b])h+=w}sd[i]=l>=r?0:1;ex[i]=Math.max(0,1-Math.min(1,h))}
+geo.setAttribute('aExt',new T.BufferAttribute(ex,1));geo.setAttribute('aSide',new T.BufferAttribute(sd,1))}
+const U={hl:{value:new T.Vector3()},hr:{value:new T.Vector3()},ul:{value:new T.Vector3(0,0,1)},ur:{value:new T.Vector3(0,0,1)},sl:{value:0},sr:{value:0},dw:{value:0}},om=am.material,mt=om.clone();mt.skinning=om.skinning;mt.vertexTangents=om.vertexTangents;am.material=mt;
+mt.onBeforeCompile=sh=>{if(!/#include <skinning_vertex>/.test(sh.vertexShader)||sh.vertexShader.indexOf('void main() {')<0)return;
+Object.assign(sh.uniforms,{uHL:U.hl,uHR:U.hr,uUL:U.ul,uUR:U.ur,uSL:U.sl,uSR:U.sr,uDw:U.dw});
+sh.vertexShader=sh.vertexShader.replace('void main() {','attribute float aExt;\nattribute float aSide;\nuniform vec3 uHL;\nuniform vec3 uHR;\nuniform vec3 uUL;\nuniform vec3 uUR;\nuniform float uSL;\nuniform float uSR;\nuniform float uDw;\nvoid main() {')
+.replace('#include <skinning_vertex>','#include <skinning_vertex>\n{vec3 h=mix(uHL,uHR,aSide);float dl=length(transformed-h);transformed+=mix(uUL,uUR,aSide)*(mix(uSL,uSR,aSide)*aExt*max(dl-uDw,0.0));}')};
+mt.customProgramCacheKey=()=>'armext1';mt.needsUpdate=true;
+const v1=new T.Vector3(),v2=new T.Vector3(),inv=new T.Matrix4(),SH=[new T.Vector3(-.16,-.42,.12),new T.Vector3(.08,-.8,-.12)],DMAX=.46*k,DW=.07*k;
+am.onBeforeRender=(r,sc,cam)=>{inv.copy(am.matrixWorld).invert();
+[[hl,SH[0],U.hl,U.ul,U.sl],[hr,SH[1],U.hr,U.ur,U.sr]].forEach(([b,sp,uh,uu,us])=>{b.getWorldPosition(v1);v2.copy(sp).applyMatrix4(cam.matrixWorld);
+us.value=Math.max(0,(v1.distanceTo(v2)*1.15-DMAX)/(DMAX-DW));uh.value.copy(v1).applyMatrix4(inv);uu.value.copy(v2).applyMatrix4(inv).sub(uh.value).normalize()});
+U.dw.value=DW/(am.matrixWorld.getMaxScaleOnAxis()||1)}}catch(e){console.warn('[arms] could not extend the sleeves',e)}}
 /* puts the animated arms on the gun. Returns 0 (and changes nothing) if anything about the rig is not as expected, so the old arms are used instead */
 function addRig(g){if(!S.am||!g.hp)return 0;if(!MD.arms){console.warn('[arms] pack was not loaded yet when the gun was built');return 0}
 const F=m=>{console.warn('[arms] animated arms not used:',m);return 0};try{const rg=T.SkeletonUtils.clone(MD.arms.scene),W=new T.Group(),mix=new T.AnimationMixer(rg),clips=MD.arms.clips,A={};
@@ -2292,14 +2312,14 @@ cen=a=>a.reduce((s,q)=>s.add(q),new T.Vector3()).multiplyScalar(1/a.length);
 const cR=cen(pts(rf,300)),cS=cen(pts(sl,300)),cM=cen(pts(mg,300));
 const f=cS.clone().sub(cR).normalize();let u=cR.clone().sub(cM);u.addScaledVector(f,-u.dot(f));if(u.lengthSq()<1e-9)return F('could not work out which way is up on the rifle');u.normalize();
 const Q=basisQuat(f,u),pr=hr.getWorldPosition(new T.Vector3()),pl=hl.getWorldPosition(new T.Vector3()),hd=pr.distanceTo(pl),gd=g.hp.r.distanceTo(g.hp.l);
-if(!(hd>1e-6&&gd>1e-4))return F('hand/grip distances are zero (hands '+hd+', gun '+gd+')');let k=gd/hd;/* keep the arm size sane even if the model's grip points are odd *//* never shrink the arms below .9: a small k (short hand spacing on the gun) made thin stick arms */k=Math.min(1.4,Math.max(.9,k));console.log('[arms] scale',k.toFixed(2),'(hand spacing on the gun '+gd.toFixed(2)+' / on the arms '+hd.toFixed(2)+')');
-/* line the arms up on the shooting hand (weight .75) so any extra spacing ends on the handguard, not the grip */const mr=pr.clone().addScaledVector(pl.clone().sub(pr),.25),mgp=g.hp.r.clone().addScaledVector(g.hp.l.clone().sub(g.hp.r),.25);
+if(!(hd>1e-6&&gd>1e-4))return F('hand/grip distances are zero (hands '+hd+', gun '+gd+')');let k=gd/hd;/* keep the arm size sane even if the model's grip points are odd */k=Math.min(1.4,Math.max(ARMMODE?.9:.5,k));console.log('[arms] scale',k.toFixed(2),'(hand spacing on the gun '+gd.toFixed(2)+' / on the arms '+hd.toFixed(2)+')');
+const mr=ARMMODE?pr.clone().addScaledVector(pl.clone().sub(pr),.25):pr.clone().add(pl).multiplyScalar(.5),mgp=ARMMODE?g.hp.r.clone().addScaledVector(g.hp.l.clone().sub(g.hp.r),.25):g.hp.r.clone().add(g.hp.l).multiplyScalar(.5);
 W.quaternion.copy(Q);W.scale.setScalar(k);W.position.copy(mgp).sub(mr.multiplyScalar(k).applyQuaternion(Q));
 if(![W.position.x,W.position.y,W.position.z,Q.w,k].every(isFinite))return F('rig placement came out as NaN');
 /* which bone carries the rifle: the game's own gun (and its sights, flash, etc.) is parented to it so it moves with the animation */
 const si=rf.geometry.attributes.skinIndex,sw=rf.geometry.attributes.skinWeight,cn={},gc=(at,i,j)=>j==0?at.getX(i):j==1?at.getY(i):j==2?at.getZ(i):at.getW(i);for(let i=0;i<si.count;i++)for(let j=0;j<4;j++){const w=gc(sw,i,j);if(w>.1){const b=gc(si,i,j);cn[b]=(cn[b]||0)+w}}
 let bi=-1,bm=0;for(const q in cn)if(cn[q]>bm){bm=cn[q];bi=+q}const B=rf.skeleton.bones[bi];if(!B)return F('could not find the bone that carries the rifle');
-g.add(W);g.updateMatrixWorld(true);armExtend(am,hl,hr,k);
+g.add(W);g.updateMatrixWorld(true);if(ARMMODE==0)armExtend(am,hl,hr,k);else if(ARMMODE==1)armExtendRigid(am,hl,hr,k);
 /* MAGAZINE: the reload clip moves a bone called Pmag (mag out, into the left hand, back in). Hang the game gun's own mag on that bone so you actually see it. */
 let pk=null,mo=null;{let PB=null;rg.traverse(x=>{if(x.isBone&&/^Pmag/i.test(x.name)&&!/end/i.test(x.name))PB=x});
 if(PB){const vis=o=>{for(;o&&o!==g;o=o.parent)if(!o.visible)return 0;return 1},inW=o=>{for(;o;o=o.parent)if(o===W)return 1;return 0},
