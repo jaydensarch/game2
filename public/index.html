@@ -16,6 +16,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--a)}
 .big:hover{color:#000;filter:brightness(1.1)}
 .row{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
 .card{background:var(--p);padding:12px 16px;border-radius:3px;max-width:94vw}
+.tst{background:var(--p);border:1px solid #3a444c;border-radius:3px;padding:12px 16px;display:grid;gap:8px;width:min(480px,92vw);text-align:left}.tst h3{margin:0;color:var(--a);font-size:16px;letter-spacing:1px}.tst .tr{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.tst .tc{display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:flex-end}.tst .tc b{min-width:34px;text-align:center;color:var(--t)}.tst select{background:#11161a;color:var(--t);border:1px solid #3a444c;border-radius:3px;padding:8px;font:inherit;max-width:60vw}.tst .ti{color:var(--m);font-size:12px;line-height:1.4;word-break:break-word}.tst .big{font-size:15px;padding:9px 16px}
+/* the pause menu is taller in Test Mode: centre it when there is room, scroll it (from the top) when there is not */
+#ps{justify-content:flex-start}#ps>:first-child{margin-top:auto}#ps>:last-child{margin-bottom:auto}
 #hud{position:fixed;inset:0;pointer-events:none;display:none;z-index:2}
 #hud>div{position:absolute;text-shadow:0 0 4px #000;font-weight:700}
 #xh{left:50%;top:50%;transform:translate(-50%,-50%);color:#7CFC8A;font-size:24px}
@@ -587,7 +590,7 @@ const DEFAULT_CHAR='/characters/default.glb?v=1',CHAR_VARIETY=false;
 async function loadModels(){let bad=0;try{if(!T.GLTFLoader){ST='err';ERR.push('Model loader failed to load (blocked by the network?)');return}
 const ac=new AbortController(),to=setTimeout(()=>ac.abort(),20000);say('Contacting server…');
 const m=await (await fetch('/api/manifest',{signal:ac.signal})).json();clearTimeout(to);SKG=m.skinGuns||{};STORE.out=m.outfits||[];STORE.acc=m.accessories||[];STORE.bod=m.bodies||[];STORE.cfg=m.store||{};MPH.list=(m.menu||[]).map(x=>x.url);MPH.list.forEach(u=>{const im=new Image();im.src=u});(m.skins||[]).forEach(x=>SK.push(skinInfo(x)));menus();
-const ld=u=>new Promise(r=>{const t=setTimeout(()=>{ERR.push(nm+': timed out after 3 minutes');r(null)},180000),nm=decodeURIComponent(u.split('/').pop());try{if(/\.obj$/i.test(u.split('?')[0])){if(!T.OBJLoader){clearTimeout(t);ERR.push(nm+': OBJ loader not available');r(null);return}new T.OBJLoader().load(u,o=>{clearTimeout(t);o.traverse(x=>{if(x.isMesh){if(!x.geometry.attributes.normal)x.geometry.computeVertexNormals();x.material=new T.MeshLambertMaterial({color:0xb4b4b4,side:T.DoubleSide})}});r(o)},x=>say('Loading '+nm+(x.total?' '+Math.round(x.loaded/x.total*100)+'%':'')),e=>{clearTimeout(t);ERR.push(nm+': '+((e&&e.message)||'could not be read'));r(null)});return}if(!window.SGL){const g0=new T.GLTFLoader();if(T.DRACOLoader){const d=sharedDraco();d.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/');g0.setDRACOLoader(d)}if(window.MeshoptDecoder)g0.setMeshoptDecoder(window.MeshoptDecoder);window.SGL=g0}const gl=window.SGL;gl.load(u,g=>{clearTimeout(t);g.scene.userData.cid=CA.push(g.animations||[])-1;r(g.scene)},x=>say('Loading '+nm+(x.total?' '+Math.round(x.loaded/x.total*100)+'%':' '+Math.round(x.loaded/1048576)+' MB')),e=>{clearTimeout(t);ERR.push(nm+': '+((e&&e.message)||'could not be read'));r(null)})}catch(e){clearTimeout(t);ERR.push(nm+': '+e.message);r(null)}});
+const ld=u=>new Promise(r=>{const t=setTimeout(()=>{ERR.push(nm+': timed out after 3 minutes');r(null)},180000),nm=decodeURIComponent(u.split('/').pop());try{if(/\.obj$/i.test(u.split('?')[0])){if(!T.OBJLoader){clearTimeout(t);ERR.push(nm+': OBJ loader not available');r(null);return}new T.OBJLoader().load(u,o=>{clearTimeout(t);o.traverse(x=>{if(x.isMesh){if(!x.geometry.attributes.normal)x.geometry.computeVertexNormals();x.material=new T.MeshLambertMaterial({color:0xb4b4b4,side:T.DoubleSide})}});r(o)},x=>say('Loading '+nm+(x.total?' '+Math.round(x.loaded/x.total*100)+'%':'')),e=>{clearTimeout(t);ERR.push(nm+': '+((e&&e.message)||'could not be read'));r(null)});return}if(!window.SGL){const g0=new T.GLTFLoader();if(T.DRACOLoader){const d=sharedDraco();d.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/');g0.setDRACOLoader(d)}if(window.MeshoptDecoder)g0.setMeshoptDecoder(window.MeshoptDecoder);window.SGL=g0}const gl=window.SGL;gl.load(u,g=>{clearTimeout(t);g.scene.userData.cid=CA.push(g.animations||[])-1;try{const j=g.parser.json;g.scene.userData.gj={u:j.extensionsUsed||[],r:j.extensionsRequired||[],t:(j.textures||[]).length,i:(j.images||[]).length,m:(j.materials||[]).length,g:String((j.asset&&j.asset.generator)||'').slice(0,40)}}catch(e){}r(g.scene)},x=>say('Loading '+nm+(x.total?' '+Math.round(x.loaded/x.total*100)+'%':' '+Math.round(x.loaded/1048576)+' MB')),e=>{clearTimeout(t);ERR.push(nm+': '+((e&&e.message)||'could not be read'));r(null)})}catch(e){clearTimeout(t);ERR.push(nm+': '+e.message);r(null)}});
 const gk=Object.keys(m.guns||{});m.chars=CHAR_VARIETY?[DEFAULT_CHAR].concat(m.chars||[]):[DEFAULT_CHAR];m.maps=m.maps||[];m.skins=m.skins||[];m.optics=m.optics||[];m.attachments=m.attachments||[];BT=gk.length+m.chars.length+m.maps.length+m.optics.length+m.attachments.length;bprog();const LQ=[],LMAX=TOUCHDEV?1:6;let LA=0;const pump=()=>{while(LA<LMAX&&LQ.length){const [u,res]=LQ.shift();LA++;ld(u).then(g=>{LA--;res(g);pump()})}},ld0=u=>new Promise(res=>{LQ.push([u,res]);pump()}),ldc=u=>ld0(u).then(g=>{BD++;bprog();return g});
 const [gr,cr,mr,orr,atr]=await Promise.all([Promise.all(gk.map(k=>ldc(m.guns[k]))),Promise.all(m.chars.map(u=>ldc(u))),Promise.all(m.maps.map(x=>ldc(x.url))),Promise.all(m.optics.map(x=>ldc(x.url))),Promise.all(m.attachments.map(x=>ldc(x.url)))]);
 MD.atts=[];m.attachments.forEach((x,i)=>{if(!atr[i]){bad++;return}const c=(m.attCfg||{})[x.key]||{},t=['muz','mag','grip'].includes(c.type)?c.type:/mag/i.test(x.key)?'mag':/grip/i.test(x.key)?'grip':'muz';MD.atts.push(atr[i]);ATT[t].push([x.name,{rc:c.rc,sp:c.sp,d:c.d,vol:c.vol,m:c.m,mdl:MD.atts.length-1,sc:c.size||1,lift:c.lift||0,fwd:c.fwd||0,guns:Array.isArray(c.guns)&&c.guns.length?c.guns:null}])});
@@ -709,7 +712,7 @@ if(img){/* a camo replaces the gun's own material with a plain one. If the gun i
 const fix=m=>{m=m.clone();if(!gun){m.side=T.DoubleSide;m.skinning=true;/* this renderer outputs linear colour, so an sRGB-decoded texture comes out almost black: decode it as linear and let the texture light itself a little so the character never disappears into a dark scene */if(m.map){m.map.encoding=T.LinearEncoding;m.map.needsUpdate=true;if(m.emissive){m.emissive.set(0xffffff);m.emissiveMap=m.map;m.emissiveIntensity=.55}}if(!fix.lg){fix.lg=1;console.log('[char] material: '+m.type+', texture '+(m.map?'yes':'NO')+', skinning '+m.skinning)}}if(gun){if(m.metalness!==undefined){m.metalness=Math.min(m.metalness,.3);m.roughness=Math.max(m.roughness||0,.5)}if(si&&!q[2]&&m.color)m.color.set(q[1])}return m};
 x.material=Array.isArray(x.material)?x.material.map(fix):fix(x.material)});return w}
 /* ---------- menus ---------- */
-const show=id=>{document.querySelectorAll('.scr').forEach(e=>e.classList.toggle('on',e.id==id));document.body.style.cursor=id?'':'none';ACC.setVis(id)};
+const show=id=>{document.querySelectorAll('.scr').forEach(e=>e.classList.toggle('on',e.id==id));document.body.style.cursor=id?'':'none';ACC.setVis(id);if(id==='ps'){try{testPanel()}catch(e){console.warn('[test menu]',e)}}};
 const mk=(id,t)=>{let e=$(id);if(!e){e=document.createElement('div');e.id=id;e.className='scr';document.body.appendChild(e)}e.innerHTML=t?`<h2>${t}</h2>`:'';return e};
 function btn(el,t,fn,c){const b=document.createElement('button');b.textContent=t;b.onclick=fn;if(c)b.className=c;el.append(b);return b}
 function paint(){document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('sel',O[b.dataset.o][b.dataset.k]==b.dataset.i))}
@@ -1884,7 +1887,7 @@ function animBot(b,dt,mv){if(b.mx){animMix(b,dt,mv);return}if(b.pk){b.pl.setEffe
 else if(b.rig){const a=mv?Math.sin(b.ph)*.7:0;if(b.rig.legs){b.rig.legs[0].rotation.x=b.rig.base.get(b.rig.legs[0])+a;b.rig.legs[1].rotation.x=b.rig.base.get(b.rig.legs[1])-a}}
 if(b.mw){const t=mv?Math.abs(Math.sin(b.ph))*.07:0;b.mw.position.y+=(t-b.mw.position.y)*.4;b.mw.rotation.z=mv&&!b.mix&&!b.rig?Math.sin(b.ph)*.05:0}
 if(b.gun)b.gun.position.y=(b.ik?1.3:1.15)+(mv?Math.abs(Math.sin(b.ph))*.02:0);botHold(b)}
-function spawnBot(b){const m=G.m,c=b.ally?m.t:G.mode==1?[0,0]:G.mode?m.host:G.sites[b.si],r=b.ally?7:G.mode==1?28:G.mode?9:6;let p;
+function spawnBot(b){const m=G.m,c=(b.ally||G.mode==3)?m.t:G.mode==1?[0,0]:G.mode?m.host:G.sites[b.si],r=G.mode==3?Math.max(7,Math.min(24,bots.length*1.2)):b.ally?7:G.mode==1?28:G.mode?9:6;let p;
 for(let i=0;i<30;i++){p=rnd(c,r);if(bots.every(o=>o===b||!o.alive||Math.hypot(o.x-p[0],o.z-p[1])>3.5)&&(b.ally||G.mode!=1||Math.hypot(p[0]-P.x,p[1]-P.z)>18))break}
 b.x=p[0];b.z=p[1];b.y=G.mo?spot(b.x,b.z).y:0;b.ty=b.y;b.hp=100;b.alive=1;b.g.position.set(b.x,b.y,b.z);scene.add(b.g)}
 /* ---------- custom-map ground / wall / spawn helpers ---------- */
@@ -1914,6 +1917,7 @@ return{t,site:A,site2:B,host:h}}
    The game draws in plain (linear) colour with no sRGB step, like the guns and arms already handle. A .glb map is made for sRGB, so without this its textures
    came out too dark and too strong, and its plain colours / vertex colours too dark. Lights saved inside the map file (Blender exports them very bright)
    blew parts of the map out to white, so they are removed: the game lights the map itself. Done once per map file. */
+let LASTMAP=null;
 const lin2s=v=>v<=.0031308?v*12.92:1.055*Math.pow(v,1/2.4)-.055;
 function fixMapLook(root,name){try{if(!root||root.userData.lookFixed)return;root.userData.lookFixed=1;const rm=[],seenM=new Set(),seenG=new Set();let nt=0,nl=0;
 root.traverse(o=>{if(o.isLight||o.isCamera){rm.push(o);return}if(!o.isMesh)return;
@@ -1925,7 +1929,11 @@ if(m.color)m.color.convertLinearToSRGB();if(m.emissive)m.emissive.convertLinearT
 /* no reflections in this game, so metal parts would show up black: keep them mostly non-metal */
 if(m.isMeshStandardMaterial){m.metalness=Math.min(m.metalness||0,.2);m.roughness=Math.max(m.roughness||0,.6);if(m.envMapIntensity!==undefined)m.envMapIntensity=1}m.needsUpdate=true})});
 rm.forEach(o=>{if(o.isLight)nl++;if(o.parent)o.parent.remove(o)});
-console.log('[map] colours fixed for '+(name||'map')+': '+seenM.size+' materials, '+nt+' textures'+(nl?', removed '+nl+' light(s) saved in the file':''))}catch(e){console.warn('[map] colour fix failed',e)}}
+/* what is inside the file (shown in the Test menu > map info, and in the console) */
+let n=0,tx=0,vc=0,pl=0,wh=0;seenM.forEach(m=>{n++;if(m.map)tx++;else if(m.vertexColors)vc++;else{pl++;const c=m.color;if(c&&Math.min(c.r,c.g,c.b)>.6&&Math.max(c.r,c.g,c.b)-Math.min(c.r,c.g,c.b)<.08)wh++}});
+const gj=root.userData.gj||{},mi=n+' materials ('+tx+' with a texture, '+vc+' with vertex colours, '+pl+' plain colour'+(wh?', '+wh+' of those white/grey':'')+'); file has '+(gj.i||0)+' image(s)'+(gj.u&&gj.u.length?'; extensions: '+gj.u.join(', '):'')+(nl?'; '+nl+' light(s) removed':'')+
+((n&&!tx&&!vc&&wh>=n*.6)?'. NO COLOUR IN THIS FILE: it has no textures, no vertex colours and only white/grey materials, so the game can only draw it grey. Re-export it with textures included (Blender: Export glTF > Format "glTF Binary (.glb)", Materials "Export", Images "Automatic").':(gj.i&&!tx?'. The file has images but no material uses a texture the game could read.':''));
+root.userData.mi=mi;console.log('[map] colours fixed for '+(name||'map')+': '+mi+(nt?'; '+nt+' texture(s) set to linear':''))}catch(e){console.warn('[map] colour fix failed',e)}}
 /* ---- CUSTOM MAP SIZE ----
    Before, every map was squashed or stretched so its widest side was 54 m, whatever size it really was (and players could not walk past 29 m from the middle).
    Now a .glb map keeps its real size (glTF files are in metres, a player is 1.7 m tall). Only a file whose size makes no sense is fixed:
@@ -1940,11 +1948,15 @@ return{k:54/side,side,why:'size in the file looks wrong, fitted to 54 m'}}
 function loadCustom(src,cfg){const o=src.clone(true),b=new T.Box3().setFromObject(o),s=new T.Vector3();b.getSize(s);const SC=mapScale(o,cfg),k=SC.k,c=b.getCenter(new T.Vector3());o.scale.multiplyScalar(k);o.position.set(-c.x*k,-b.min.y*k,-c.z*k);scene.add(o);o.updateMatrixWorld(true);
 MM=[];GM=[];SPC=new Map();const mb=new T.Box3().setFromObject(o),ms=new T.Vector3();mb.getSize(ms);MTOP=mb.max.y;
 /* the play area follows the real map size (players, bots and spawns are kept inside it) */
-AR=Math.max(ms.x,ms.z)/2+2;console.log('[map] size '+ms.x.toFixed(1)+' x '+ms.z.toFixed(1)+' m, '+ms.y.toFixed(1)+' m tall ('+SC.why+')');
+AR=Math.max(ms.x,ms.z)/2+2;console.log('[map] size '+ms.x.toFixed(1)+' x '+ms.z.toFixed(1)+' m, '+ms.y.toFixed(1)+' m tall ('+SC.why+')');LASTMAP={src:src,size:ms.x.toFixed(0)+' x '+ms.z.toFixed(0)+' m, '+ms.y.toFixed(0)+' m tall ('+SC.why+')'};
 o.traverse(x=>{if(!x.isMesh)return;MM.push(x);walls.push(x);(Array.isArray(x.material)?x.material:[x.material]).forEach(m=>{if(m&&m.isMeshStandardMaterial){m.metalness=Math.min(m.metalness||0,.2);m.roughness=Math.max(m.roughness||0,.6)}});
 const q=new T.Box3().setFromObject(x),z=new T.Vector3();q.getSize(z);if(z.x>=ms.x*.5&&z.z>=ms.z*.5)GM.push(x)});
 /* spawn points in the map .json were always written for the old 54 m fitted map, so they are moved to match the real size */
 return{f:k*SC.side/54,D:Math.max(ms.x,ms.z)}}
+/* ====== TEST MODE SETTINGS (used only in Test Mode; the normal Settings > bots / difficulty are not touched) ====== */
+const TST=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('sztest'))||{}}catch(e){}return{bots:+o.bots>0?Math.max(1,Math.min(20,+o.bots)):null,foe:o.foe?1:0,inf:o.inf?1:0}})();
+const tstSave=()=>{try{localStorage.setItem('sztest',JSON.stringify({bots:TST.bots,foe:TST.foe,inf:TST.inf}))}catch(e){}};
+const tstBots=()=>TST.bots||Math.max(3,S.bots);
 function start(m,k){if(!k)ACC.mReset();const MO=MD['map'+MAPS.indexOf(m)],Z=L.mode==0&&!MO?3:1,M0=m;m=Object.assign({},m,{t:m.t.map(v=>v*Z),site:m.site.map(v=>v*Z),host:L.mode==2?[-m.t[0]*.8,-m.t[1]*.75]:m.host.map(v=>v*Z)});AR=29*Z;scene=new T.Scene();scene.background=new T.Color(m.sky);scene.fog=new T.Fog(m.sky,40,Z>1?170:90);scene.add(cam);
 /* the built-in maps use dark colours, so they need strong light (1.8 on a flat floor). A .glb map has its real colours, which that much light washes out to white / cream, so a map file gets about 1.0 on a flat floor */
 scene.add(new T.HemisphereLight(0xffffff,MO?0x8a8a8a:0x444444,MO?.62:1.1));const dl=new T.DirectionalLight(0xffffff,MO?.5:.8);dl.position.set(20,40,10);scene.add(dl);
@@ -1958,7 +1970,7 @@ if(AL&&M0.auto.site)G.sites=[AL.site,AL.site2];if(G.mode==0&&!MO)G.sites.forEach
 const disc=(p,c)=>{const o=new T.Mesh(new T.CylinderGeometry(4,4,.1,24),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.35}));o.position.set(p[0],(G.mo?spot(p[0],p[1]).y:0)+.06,p[1]);scene.add(o);return o};
 if(G.mode==0)G.dc=G.sites.map(p=>{const o=disc(p,0xff2222);o.visible=false;return o});siteMarkInit();if(G.mode==2){disc(m.t,0x22ff66);const cd=disc(m.host,0xa0522d);cd.scale.set(1.8,1,1.8);[[-5,0,.6,6],[5,0,.6,6],[0,-5,6,.6],[0,5,6,.6]].forEach(a=>add(m.host[0]+a[0],m.host[1]+a[1],a[2],a[3],3.2,0x7a4a2a));const hp=rnd(m.host,2);G.hm=new T.Group();[[.5,.9,.3,0,.95,0xff8a00],[.26,.26,.26,1.62,0,0xe0b090],[.42,.8,.26,.4,0,0x555555]].forEach(a=>{const o=new T.Mesh(new T.BoxGeometry(a[0],a[1],a[2]),new T.MeshLambertMaterial({color:a[5]}));o.position.set(a[4],a[3],0);G.hm.add(o)});const bc=new T.Mesh(new T.CylinderGeometry(.12,.12,40,8),new T.MeshBasicMaterial({color:0xffa500,transparent:true,opacity:.5}));bc.position.y=20;G.hm.add(bc);G.hm.position.set(hp[0],G.mo?spot(hp[0],hp[1]).y:0,hp[1]);scene.add(G.hm)}
 const SP0=MO?rnd(m.t,3):m.t,SY=MO?spot(SP0[0],SP0[1]).y:0;P={x:SP0[0],z:SP0[1],y:SY,gy:SY,vy:0,hp:100,yaw:Math.atan2(m.t[0],m.t[1]),pitch:0,kills:0,slot:0,cd:0,rel:0,spray:0,dead:0,fire:0,zoom:0,moving:0,ammo:[mxA(0),mxA(1)]};
-buildVM();bots=[];if(G.mode==4){}else if(G.mode==3)for(let i=0;i<Math.max(3,S.bots);i++)bots.push(mkBot(1,1));else for(let i=0;i<S.bots+Math.max(1,S.bots-1);i++)bots.push(mkBot(i>=S.bots));bots.forEach((b,i)=>b.si=i%2);bots.forEach(spawnBot);try{if(G.mode==3){let nd=1e9;bots.forEach(b=>nd=Math.min(nd,Math.hypot(b.x-P.x,b.z-P.z)));console.log('[char] test range: '+bots.length+' bots, nearest '+nd.toFixed(1)+' m away, '+bots.filter(b=>b.mw).length+' with mannequin body')}}catch(e){}$('hud').style.display='block'}
+buildVM();bots=[];if(G.mode==4){}else if(G.mode==3)for(let i=0;i<tstBots();i++)bots.push(mkBot(TST.foe?0:1,1));else for(let i=0;i<S.bots+Math.max(1,S.bots-1);i++)bots.push(mkBot(i>=S.bots));bots.forEach((b,i)=>b.si=i%2);bots.forEach(spawnBot);try{if(G.mode==3){let nd=1e9;bots.forEach(b=>nd=Math.min(nd,Math.hypot(b.x-P.x,b.z-P.z)));console.log('[char] test range: '+bots.length+' bots, nearest '+nd.toFixed(1)+' m away, '+bots.filter(b=>b.mw).length+' with mannequin body')}}catch(e){}$('hud').style.display='block'}
 function sw(s){if(P.slot==s)return;P.slot=s;P.rel=0;buildVM()}
 function reload(){if(!P.rel&&P.ammo[P.slot]<mxA(P.slot)){P.rel=1.6;if(vm&&vm.act)vm.act('reload')}}
 function hurt(b,d,byP=1){if(byP&&d>0){b.pd=(b.pd||0)+d;b.pdt=Date.now()}if(b.net){MPO.hit(b,d);d=0}b.hp-=d;b.vs.forEach(o=>{const m=o.material;if(m.emissive&&!m.fl){m.fl=1;m.emissive.set(0x990000);setTimeout(()=>{m.emissive.set(0);m.fl=0},90)}});if(b.hp<=0&&b.alive){b.alive=0;scene.remove(b.g);if(byP){P.kills++;ACC.ev('k')}else if(!b.ally&&(b.pd||0)>=25&&Date.now()-(b.pdt||0)<10000)ACC.ev('a');b.pd=0;if(b.ally)G.them++;else G.us++;b.rt=3;beep(300,.2,.4)}}
@@ -1996,7 +2008,7 @@ v.set(q[0],(G.mo?spot(q[0],q[1]).y:0)+2.6,q[1]);const dist=Math.hypot(sc.x-q[0],
 const inside=v.z<=1&&Math.abs(x)<=.92&&Math.abs(y)<=.88;if(!inside){const m=Math.max(Math.abs(x),Math.abs(y))||1;x=x/m*.92;y=y/m*.88}
 el.style.display='flex';el.style.left=(x*.5+.5)*W+'px';el.style.top=(1-(y*.5+.5))*H+'px';el.className='bk'+(G.pl&&G.ps==i?' pl':'')+(inside?'':' edge');el.lastChild.textContent=dist+'m'})}
 function modeTick(dt){if(G.mode==4){MPO.mode(dt);return}siteMarks();const m=G.m,al=P.dead<=0,E=bots.filter(b=>!b.ally&&b.alive),A=bots.filter(b=>b.ally&&b.alive);G.pr='';
-if(G.mode==3){G.inf=`${MODES[3]} · ${m.n} · ${A.length} friendly bots standing · no win/loss`;return}
+if(G.mode==3){G.inf=`${MODES[3]} · ${m.n} · ${(TST.foe?E:A).length} ${TST.foe?'enemy':'friendly'} bots standing · no win/loss · Esc = test menu`;return}
 if(G.mode==0){
 if(G.rt>0){G.rt-=dt;G.pr=G.rm;if(G.rt<=0){if(G.ra>=3)end(1,`Match won ${G.ra}–${G.rd}`);else if(G.rd>=3)end(0,`Match lost ${G.ra}–${G.rd}`);else start(G.m0,{ra:G.ra,rd:G.rd})}return}
 const sc=G.pb>0?G.D:P;G.sites.forEach((q,i)=>{if(!G.sp[i]&&Math.hypot(sc.x-q[0],sc.z-q[1])<(G.pb>0?16:12)){G.sp[i]=1;G.dc[i].visible=true;G.msg=(i?'Bombsite B':'Bombsite A')+' spotted — '+E.filter(b=>Math.hypot(b.x-q[0],b.z-q[1])<14).length+' defenders'}});
@@ -2027,7 +2039,7 @@ P.ads=(P.ads||0)+((P.zoom?1:0)-(P.ads||0))*Math.min(1,dt*(P.zoom?11:14));if(P.zo
 cam.position.set(P.x,P.y+1.7,P.z);cam.rotation.set(P.pitch,P.yaw,0)}
 if(P.dead>0){const a=MPO.on?MPO.spec():bots.find(o=>o.ally&&o.alive);if(a)cam.position.set(a.x,(a.y||0)+1.7,a.z);else cam.position.y=.4;cam.rotation.set(0,P.yaw,0)}
 bots.forEach(b=>botTick(b,dt));if(MPO.on)MPO.tick(dt);modeTick(dt);
-if(G.mode==3)P.hp=100;if(P.hp<=0&&!(P.dead>0)&&!G.over){if(MPO.on){MPO.die();P.dead=MPO.rt}else{G.them++;ACC.ev('d');P.dead=G.mode==1?2:1e9}P.hp=0;P.fire=0}
+if(G.mode==3){P.hp=100;if(TST.inf){P.ammo[0]=mxA(0);P.ammo[1]=mxA(1)}}if(P.hp<=0&&!(P.dead>0)&&!G.over){if(MPO.on){MPO.die();P.dead=MPO.rt}else{G.them++;ACC.ev('d');P.dead=G.mode==1?2:1e9}P.hp=0;P.fire=0}
 $('hp').textContent='❤ '+Math.max(0,P.hp|0);$('am').textContent=P.rel?'Reloading…':`${cur().n}  ${P.ammo[P.slot]} / ${mxA(P.slot)}`;$('inf').textContent=G.inf;$('pr').textContent=P.dead>0?'You died — respawning…':G.pr}
 (function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);pollGP(dt);if((running||MPO.on)&&P&&!G.over){try{tick(dt)}catch(err){if(!window.__tkErr){window.__tkErr=1;console.error('[tick] error (game kept running):',err)}}}TC.sync&&TC.sync(!!(running&&P&&!G.over&&touchOn()));if(scene){ren.autoClear=false;if(SCOPE.on&&running&&vm&&vm.sg&&vm.sg.lens){try{scopePass()}catch(e){SCOPE.on=false;console.warn('scope',e)}}ren.clear();ren.render(scene,cam);if(vm&&vm.visible){vmC.fov=S.fov;vmC.aspect=cam.aspect;vmC.updateProjectionMatrix();ren.clearDepth();ren.render(vmS,vmC)}if(!running||!P||(G&&G.over))SCP.style.display='none'}})();
 /* ---------- input ---------- */
@@ -2087,6 +2099,25 @@ const clr=()=>{for(const k in keys)keys[k]=0;for(const k in TK)TK[k]=0;TC.mx=TC.
 const applyRes=()=>{const r=touchOn()?[.5,.75,1][S.rqi==null?1:S.rqi]:1;if(ren.getPixelRatio()!==r){ren.setPixelRatio(r);ren.setSize(innerWidth,innerHeight)}};const go=()=>{clr();running=true;show('');$('hud').style.display='block';if(MPO.on&&MPO.inv>1e8)MPO.inv=2;if(touchOn())TC.enter();applyRes()};
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement)go();else{clr();if(G&&!G.over&&running){running=false;show('ps')}}});
 document.addEventListener('pointerlockerror',()=>{if(G&&!G.over)go()});
+
+/* ====== TEST MENU: shown in the pause menu (Esc / pause button), ONLY in Test Mode ======
+   Map, number of bots and bot type start a fresh test when you press "Restart test". Infinite ammo and "Respawn bots" work straight away. */
+function testPanel(){const ps=$('ps');if(!ps)return;const old=ps.querySelector('.tst');if(old)old.remove();
+if(!G||G.mode!==3||G.over||(typeof MPO!=='undefined'&&MPO.on))return;
+const d=document.createElement('div');d.className='tst';d.innerHTML='<h3>Test settings</h3>';
+const cur0=Math.max(0,MAPS.indexOf(G.m0));let selMap=cur0;
+const row=(lab,el)=>{const r=document.createElement('div');r.className='tr';const l=document.createElement('span');l.textContent=lab;r.append(l,el);d.append(r);return r};
+const info=document.createElement('small');info.className='ti';
+const showInfo=()=>{const root=MD['map'+selMap];let t;if(!root)t='Built-in map.';else{t=root.userData.mi||'Map file.';if(selMap===cur0&&LASTMAP&&LASTMAP.size)t='Size '+LASTMAP.size+'. '+t}info.textContent=t};
+const sel=document.createElement('select');MAPS.forEach((m,i)=>{const o=document.createElement('option');o.value=i;o.textContent=m.n+(MD['map'+i]?' (map file)':'');sel.append(o)});sel.value=cur0;sel.onchange=()=>{selMap=+sel.value;showInfo()};row('Map',sel);
+const bw=document.createElement('div');bw.className='tc';const bn=document.createElement('b');
+const setB=v=>{TST.bots=Math.max(1,Math.min(20,tstBots()+v));bn.textContent=TST.bots;tstSave()};btn(bw,'−',()=>setB(-1));bw.append(bn);btn(bw,'+',()=>setB(1));bn.textContent=tstBots();row('Bots',bw);
+const tw=document.createElement('div');tw.className='tc';const bf=btn(tw,'Friendly (can\'t be hit)',()=>{TST.foe=0;pt();tstSave()}),be=btn(tw,'Enemy (shoot them)',()=>{TST.foe=1;pt();tstSave()});const pt=()=>{bf.classList.toggle('sel',!TST.foe);be.classList.toggle('sel',!!TST.foe)};pt();row('Bot type',tw);
+const iw=document.createElement('div');iw.className='tc';const bi=btn(iw,'',()=>{TST.inf=TST.inf?0:1;pi();tstSave()});const pi=()=>{bi.textContent=TST.inf?'On':'Off';bi.classList.toggle('sel',!!TST.inf)};pi();row('Infinite ammo',iw);
+const ab=document.createElement('div');ab.className='tc';
+btn(ab,'Restart test',()=>{tstSave();try{start(MAPS[selMap]||G.m0);lock()}catch(err){console.error(err);info.textContent='Could not start: '+err.message}},'big');
+btn(ab,'Respawn bots',()=>{bots.forEach(b=>{b.hp=100;if(!b.alive)spawnBot(b)});lock()});d.append(ab);
+showInfo();d.append(info);ps.insertBefore(d,ps.children[1]||null)}
 /* ====================== TOUCH CONTROLS ====================== */
 (function(){
 const css=document.createElement('style');css.textContent=`
