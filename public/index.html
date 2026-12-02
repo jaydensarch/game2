@@ -2103,21 +2103,22 @@ document.addEventListener('pointerlockerror',()=>{if(G&&!G.over)go()});
 /* ====== TEST MENU: shown in the pause menu (Esc / pause button), ONLY in Test Mode ======
    Map, number of bots and bot type start a fresh test when you press "Restart test". Infinite ammo and "Respawn bots" work straight away. */
 function testPanel(){const ps=$('ps');if(!ps)return;const old=ps.querySelector('.tst');if(old)old.remove();
+if(G&&!G.over&&G.mode!==3){const root=MD['map'+MAPS.indexOf(G.m0)];if(root){const c=document.createElement('div');c.className='tst';c.innerHTML='<h3>Map file</h3>';const t=document.createElement('small');t.className='ti';t.textContent=(LASTMAP&&LASTMAP.size?'Size '+LASTMAP.size+'. ':'')+(root.userData.mi||'');c.append(t);ps.insertBefore(c,ps.children[1]||null)}return}
 if(!G||G.mode!==3||G.over||(typeof MPO!=='undefined'&&MPO.on))return;
 const d=document.createElement('div');d.className='tst';d.innerHTML='<h3>Test settings</h3>';
 const cur0=Math.max(0,MAPS.indexOf(G.m0));let selMap=cur0;
 const row=(lab,el)=>{const r=document.createElement('div');r.className='tr';const l=document.createElement('span');l.textContent=lab;r.append(l,el);d.append(r);return r};
 const info=document.createElement('small');info.className='ti';
 const showInfo=()=>{const root=MD['map'+selMap];let t;if(!root)t='Built-in map.';else{t=root.userData.mi||'Map file.';if(selMap===cur0&&LASTMAP&&LASTMAP.size)t='Size '+LASTMAP.size+'. '+t}info.textContent=t};
-const sel=document.createElement('select');MAPS.forEach((m,i)=>{const o=document.createElement('option');o.value=i;o.textContent=m.n+(MD['map'+i]?' (map file)':'');sel.append(o)});sel.value=cur0;sel.onchange=()=>{selMap=+sel.value;showInfo()};row('Map',sel);
+const sel=document.createElement('select');MAPS.forEach((m,i)=>{const o=document.createElement('option');o.value=i;o.textContent=m.n+(MD['map'+i]?' (map file)':'');sel.append(o)});sel.value=cur0;sel.onchange=()=>{selMap=+sel.value;showInfo();tstSave();try{start(MAPS[selMap]||G.m0);lock()}catch(err){console.error(err);info.textContent='Could not start: '+err.message}};row('Map',sel);
 const bw=document.createElement('div');bw.className='tc';const bn=document.createElement('b');
-const setB=v=>{TST.bots=Math.max(1,Math.min(20,tstBots()+v));bn.textContent=TST.bots;tstSave()};btn(bw,'−',()=>setB(-1));bw.append(bn);btn(bw,'+',()=>setB(1));bn.textContent=tstBots();row('Bots',bw);
-const tw=document.createElement('div');tw.className='tc';const bf=btn(tw,'Friendly (can\'t be hit)',()=>{TST.foe=0;pt();tstSave()}),be=btn(tw,'Enemy (shoot them)',()=>{TST.foe=1;pt();tstSave()});const pt=()=>{bf.classList.toggle('sel',!TST.foe);be.classList.toggle('sel',!!TST.foe)};pt();row('Bot type',tw);
+let dirty=0;const hint=document.createElement('small');hint.className='ti';const mark=()=>{dirty=1;hint.textContent='Bot changes apply when you press Resume or Restart test.'};const setB=v=>{TST.bots=Math.max(1,Math.min(20,tstBots()+v));bn.textContent=TST.bots;tstSave();mark()};btn(bw,'−',()=>setB(-1));bw.append(bn);btn(bw,'+',()=>setB(1));bn.textContent=tstBots();row('Bots',bw);
+const tw=document.createElement('div');tw.className='tc';const bf=btn(tw,'Friendly (can\'t be hit)',()=>{TST.foe=0;pt();tstSave();mark()}),be=btn(tw,'Enemy (shoot them)',()=>{TST.foe=1;pt();tstSave();mark()});const pt=()=>{bf.classList.toggle('sel',!TST.foe);be.classList.toggle('sel',!!TST.foe)};pt();row('Bot type',tw);
 const iw=document.createElement('div');iw.className='tc';const bi=btn(iw,'',()=>{TST.inf=TST.inf?0:1;pi();tstSave()});const pi=()=>{bi.textContent=TST.inf?'On':'Off';bi.classList.toggle('sel',!!TST.inf)};pi();row('Infinite ammo',iw);
 const ab=document.createElement('div');ab.className='tc';
-btn(ab,'Restart test',()=>{tstSave();try{start(MAPS[selMap]||G.m0);lock()}catch(err){console.error(err);info.textContent='Could not start: '+err.message}},'big');
+btn(ab,'Restart test',()=>{tstSave();dirty=0;try{start(MAPS[selMap]||G.m0);lock()}catch(err){console.error(err);info.textContent='Could not start: '+err.message}},'big');
 btn(ab,'Respawn bots',()=>{bots.forEach(b=>{b.hp=100;if(!b.alive)spawnBot(b)});lock()});d.append(ab);
-showInfo();d.append(info);ps.insertBefore(d,ps.children[1]||null)}
+showInfo();d.append(hint,info);ps.insertBefore(d,ps.children[1]||null);if(!ps._tstR){ps._tstR=1;ps.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&/^Resume/.test(b.textContent)&&ps._tstD&&ps._tstD()){e.stopImmediatePropagation();e.preventDefault()}},true)}ps._tstD=()=>{if(!dirty)return false;dirty=0;try{start(MAPS[selMap]||G.m0);lock();return true}catch(err){console.error(err);return false}}}
 /* ====================== TOUCH CONTROLS ====================== */
 (function(){
 const css=document.createElement('style');css.textContent=`
