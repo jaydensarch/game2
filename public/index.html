@@ -601,7 +601,7 @@ cust.sort((a,b)=>a[0]<b[0]?-1:1).forEach(([cid,k,gc,i])=>{const cl=GPRE[gc.cls]?
 if(WANTG.p&&PRI.includes(WANTG.p))L.pri=PRI.indexOf(WANTG.p);if(WANTG.s&&SEC.includes(WANTG.s))L.sec=SEC.indexOf(WANTG.s);if(!(L.pri>=0&&L.pri<PRI.length))L.pri=0;if(!(L.sec>=0&&L.sec<SEC.length))L.sec=0;GREG=1;SLOTS.splice(0,SLOTS.length,...PRI.concat(SEC).map(k=>[k,WP[k].n+' (gun)']),['char','Character'],...MAPS.map((mm,i)=>['map'+i,mm.n+' (map)']));
 MD.chars=[];cr.forEach(g=>{if(g)MD.chars.push(g);else bad++});
 const ms=[];m.maps.forEach((x,i)=>{if(mr[i])ms.push([x,mr[i]]);else bad++});
-ms.forEach(([x,g])=>{const c=x.cfg||{};MD['map'+MAPS.length]=g;MAPS.push({n:x.name.trim(),sky:c.sky||0x9db4c8,fl:0x777777,wl:0x888888,cr:0x666666,t:c.t||[0,-26],site:c.site||[0,20],host:c.host||[0,20],auto:{t:!c.t,site:!c.site,host:!c.host},b:[]})});
+ms.forEach(([x,g])=>{const c=x.cfg||{};fixMapLook(g,x.name);MD['map'+MAPS.length]=g;MAPS.push({cfg:c,n:x.name.trim(),sky:c.sky||0x9db4c8,fl:0x777777,wl:0x888888,cr:0x666666,t:c.t||[0,-26],site:c.site||[0,20],host:c.host||[0,20],auto:{t:!c.t,site:!c.site,host:!c.host},b:[]})});
 try{await loadPack()}catch(e){console.warn('anim pack',e)}try{if(S.am)await loadArms()}catch(e){}
 ST='ok';}catch(e){ST='err';ERR.push('Could not load models: '+(e.name=='AbortError'?'the server did not answer in 20 seconds':e.message))}}
 const TX={},tex=u=>TX[u]||(TX[u]=(t=>{t.flipY=false;return t})(new T.TextureLoader().setCrossOrigin('anonymous').load(u)));
@@ -1910,17 +1910,49 @@ if(!best){const a=P2[0],b=ALL.slice().sort((p,q)=>d(q,a)-d(p,a))[0];best=[a,b]}
 let [A,B]=best;if(rr()<.5)[A,B]=[B,A];
 const mn=p=>Math.min(d(p,A),d(p,B)),t=ALL.slice().sort((p,q)=>mn(q)-mn(p))[0],h=ALL.filter(p=>d(p,t)>AR*.3).sort((p,q)=>d(p,c0)-d(q,c0))[0]||ALL[0];
 return{t,site:A,site2:B,host:h}}
-function loadCustom(src){const o=src.clone(true),b=new T.Box3().setFromObject(o),s=new T.Vector3();b.getSize(s);const k=AR*54/29/Math.max(s.x,s.z),c=b.getCenter(new T.Vector3());o.scale.multiplyScalar(k);o.position.set(-c.x*k,-b.min.y*k,-c.z*k);scene.add(o);o.updateMatrixWorld(true);
+/* ---- CUSTOM MAP LOOK ----
+   The game draws in plain (linear) colour with no sRGB step, like the guns and arms already handle. A .glb map is made for sRGB, so without this its textures
+   came out too dark and too strong, and its plain colours / vertex colours too dark. Lights saved inside the map file (Blender exports them very bright)
+   blew parts of the map out to white, so they are removed: the game lights the map itself. Done once per map file. */
+const lin2s=v=>v<=.0031308?v*12.92:1.055*Math.pow(v,1/2.4)-.055;
+function fixMapLook(root,name){try{if(!root||root.userData.lookFixed)return;root.userData.lookFixed=1;const rm=[],seenM=new Set(),seenG=new Set();let nt=0,nl=0;
+root.traverse(o=>{if(o.isLight||o.isCamera){rm.push(o);return}if(!o.isMesh)return;
+const g=o.geometry,ca=g&&g.attributes&&g.attributes.color;if(ca&&!seenG.has(g)){seenG.add(g);const a=ca.array,mx=a instanceof Uint8Array?255:a instanceof Uint16Array?65535:1,n=ca.itemSize;
+for(let i=0;i<ca.count;i++)for(let j=0;j<3&&j<n;j++){const q=i*n+j;a[q]=mx===1?lin2s(a[q]):Math.round(lin2s(a[q]/mx)*mx)}ca.needsUpdate=true}
+[].concat(o.material).forEach(m=>{if(!m||seenM.has(m))return;seenM.add(m);
+['map','emissiveMap'].forEach(k=>{const t=m[k];if(t&&t.encoding!==T.LinearEncoding){t.encoding=T.LinearEncoding;t.needsUpdate=true;nt++}});
+if(m.color)m.color.convertLinearToSRGB();if(m.emissive)m.emissive.convertLinearToSRGB();
+/* no reflections in this game, so metal parts would show up black: keep them mostly non-metal */
+if(m.isMeshStandardMaterial){m.metalness=Math.min(m.metalness||0,.2);m.roughness=Math.max(m.roughness||0,.6);if(m.envMapIntensity!==undefined)m.envMapIntensity=1}m.needsUpdate=true})});
+rm.forEach(o=>{if(o.isLight)nl++;if(o.parent)o.parent.remove(o)});
+console.log('[map] colours fixed for '+(name||'map')+': '+seenM.size+' materials, '+nt+' textures'+(nl?', removed '+nl+' light(s) saved in the file':''))}catch(e){console.warn('[map] colour fix failed',e)}}
+/* ---- CUSTOM MAP SIZE ----
+   Before, every map was squashed or stretched so its widest side was 54 m, whatever size it really was (and players could not walk past 29 m from the middle).
+   Now a .glb map keeps its real size (glTF files are in metres, a player is 1.7 m tall). Only a file whose size makes no sense is fixed:
+   over 1.5 km wide = made in centimetres (x0.01), under 8 m wide = fitted to 54 m like before.
+   The map's .json can set it by hand:  "scale": 2  (times the file size)   or   "size": 120  (widest side in metres). */
+function mapScale(src,c){c=c||{};const b=new T.Box3().setFromObject(src),s=b.getSize(new T.Vector3()),side=Math.max(s.x,s.z);if(!(side>1e-6))return{k:1,side:1,why:'empty map'};
+if(+c.size>0)return{k:+c.size/side,side,why:'"size": '+c.size+' m from the map .json'};
+if(+c.scale>0)return{k:+c.scale,side,why:'"scale": '+c.scale+' from the map .json'};
+if(side>=8&&side<=1500)return{k:1,side,why:'real size from the file'};
+if(side>1500&&side*.01>=8&&side*.01<=1500)return{k:.01,side,why:'file looks like it is in centimetres'};
+return{k:54/side,side,why:'size in the file looks wrong, fitted to 54 m'}}
+function loadCustom(src,cfg){const o=src.clone(true),b=new T.Box3().setFromObject(o),s=new T.Vector3();b.getSize(s);const SC=mapScale(o,cfg),k=SC.k,c=b.getCenter(new T.Vector3());o.scale.multiplyScalar(k);o.position.set(-c.x*k,-b.min.y*k,-c.z*k);scene.add(o);o.updateMatrixWorld(true);
 MM=[];GM=[];SPC=new Map();const mb=new T.Box3().setFromObject(o),ms=new T.Vector3();mb.getSize(ms);MTOP=mb.max.y;
+/* the play area follows the real map size (players, bots and spawns are kept inside it) */
+AR=Math.max(ms.x,ms.z)/2+2;console.log('[map] size '+ms.x.toFixed(1)+' x '+ms.z.toFixed(1)+' m, '+ms.y.toFixed(1)+' m tall ('+SC.why+')');
 o.traverse(x=>{if(!x.isMesh)return;MM.push(x);walls.push(x);(Array.isArray(x.material)?x.material:[x.material]).forEach(m=>{if(m&&m.isMeshStandardMaterial){m.metalness=Math.min(m.metalness||0,.2);m.roughness=Math.max(m.roughness||0,.6)}});
-const q=new T.Box3().setFromObject(x),z=new T.Vector3();q.getSize(z);if(z.x>=ms.x*.5&&z.z>=ms.z*.5)GM.push(x)})}
-function start(m,k){if(!k)ACC.mReset();const MO=MD['map'+MAPS.indexOf(m)],Z=L.mode==0?3:1,M0=m;m=Object.assign({},m,{t:m.t.map(v=>v*Z),site:m.site.map(v=>v*Z),host:L.mode==2?[-m.t[0]*.8,-m.t[1]*.75]:m.host.map(v=>v*Z)});AR=29*Z;scene=new T.Scene();scene.background=new T.Color(m.sky);scene.fog=new T.Fog(m.sky,40,Z>1?170:90);scene.add(cam);
+const q=new T.Box3().setFromObject(x),z=new T.Vector3();q.getSize(z);if(z.x>=ms.x*.5&&z.z>=ms.z*.5)GM.push(x)});
+/* spawn points in the map .json were always written for the old 54 m fitted map, so they are moved to match the real size */
+return{f:k*SC.side/54,D:Math.max(ms.x,ms.z)}}
+function start(m,k){if(!k)ACC.mReset();const MO=MD['map'+MAPS.indexOf(m)],Z=L.mode==0&&!MO?3:1,M0=m;m=Object.assign({},m,{t:m.t.map(v=>v*Z),site:m.site.map(v=>v*Z),host:L.mode==2?[-m.t[0]*.8,-m.t[1]*.75]:m.host.map(v=>v*Z)});AR=29*Z;scene=new T.Scene();scene.background=new T.Color(m.sky);scene.fog=new T.Fog(m.sky,40,Z>1?170:90);scene.add(cam);
 scene.add(new T.HemisphereLight(0xffffff,0x444444,1.1));const dl=new T.DirectionalLight(0xffffff,.8);dl.position.set(20,40,10);scene.add(dl);
 const fl=new T.Mesh(new T.PlaneGeometry(64*Z,64*Z),new T.MeshLambertMaterial({color:m.fl}));fl.rotation.x=-Math.PI/2;if(!MO)scene.add(fl);walls=MO?[]:[fl];boxes=[];
 const add=(x,z,w,d,h,c)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color:c}));o.position.set(x,h/2,z);scene.add(o);walls.push(o);boxes.push({x,z,w,d,h})};
 (MO?[]:m.b).forEach(b=>add(b[0]*Z,b[1]*Z,b[2]*(Z>1?2:1),b[3]*(Z>1?2:1),b[4],b[4]<2?m.cr:m.wl));(MO?[]:[[0,-31,64,2],[0,31,64,2],[-31,0,2,64],[31,0,2,64]]).forEach(a=>add(a[0]*Z,a[1]*Z,a[2]*(a[2]>5?Z:1),a[3]*(a[3]>5?Z:1),6,m.wl));
 if(Z>1&&!MO)for(let i=0;i<45;i++){const x=(Math.random()-.5)*160,z=(Math.random()-.5)*160;if([m.t,m.site].every(p=>Math.hypot(x-p[0],z-p[1])>14))add(x,z,3+Math.random()*4,3+Math.random()*4,1.5+Math.random()*2.5,m.cr)}
-let AL=null;if(MO){loadCustom(MO);const au=M0.auto;if(au&&(au.t||au.site||au.host)){AL=autoLayout();if(au.t)m.t=AL.t;if(au.site)m.site=AL.site;if(au.host)m.host=AL.host}}G={m,mo:!!MO,dy:MO?Math.max(2.2,Math.min(MTOP,40)+1.5):2.2,mode:L.mode,pl:0,bt:0,df:0,tk:0,h:0,us:0,them:0,over:0,inf:'',pr:'',pb:L.mode?0:30,tm:240,m0:M0,sites:[m.site,[Math.abs(m.site[0])<=5*Z?25*Z:-m.site[0],m.site[1]]],ps:0,sp:[0,0],D:{x:m.t[0],z:m.t[1]},rt:0,ra:k?k.ra:0,rd:k?k.rd:0};
+let AL=null;cam.far=400;cam.updateProjectionMatrix();if(MO){const LC=loadCustom(MO,M0.cfg);if(LC){const f=LC.f;if(isFinite(f)&&f>0&&Math.abs(f-1)>1e-3){m.t=m.t.map(v=>v*f);m.site=m.site.map(v=>v*f);m.host=m.host.map(v=>v*f)}
+/* fog and view distance follow the map size, so a big map is not washed out to the sky colour or cut off */scene.fog.near=Math.max(40,LC.D*.6);scene.fog.far=Math.max(90,LC.D*1.6);cam.far=Math.max(400,LC.D*2.5);cam.updateProjectionMatrix()}const au=M0.auto;if(au&&(au.t||au.site||au.host)){AL=autoLayout();if(au.t)m.t=AL.t;if(au.site)m.site=AL.site;if(au.host)m.host=AL.host}}G={m,mo:!!MO,dy:MO?Math.max(2.2,Math.min(MTOP,40)+1.5):2.2,mode:L.mode,pl:0,bt:0,df:0,tk:0,h:0,us:0,them:0,over:0,inf:'',pr:'',pb:L.mode?0:30,tm:240,m0:M0,sites:[m.site,[Math.abs(m.site[0])<=AR*5/29?AR*25/29:-m.site[0],m.site[1]]],ps:0,sp:[0,0],D:{x:m.t[0],z:m.t[1]},rt:0,ra:k?k.ra:0,rd:k?k.rd:0};
 if(AL&&M0.auto.site)G.sites=[AL.site,AL.site2];if(G.mode==0&&!MO)G.sites.forEach(sp=>[[-6,0,.5,7],[6,0,.5,7],[0,-6,7,.5],[0,6,7,.5]].forEach(a=>{const o=new T.Mesh(new T.BoxGeometry(a[2],3,a[3]),new T.MeshLambertMaterial({color:0xb08a3a})),x=sp[0]+a[0],z=sp[1]+a[1],bx={x,z,w:a[2],d:a[3],h:3};o.position.set(x,1.5,z);o.userData.sw={hp:200,box:bx};scene.add(o);walls.push(o);boxes.push(bx)}));
 const disc=(p,c)=>{const o=new T.Mesh(new T.CylinderGeometry(4,4,.1,24),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.35}));o.position.set(p[0],(G.mo?spot(p[0],p[1]).y:0)+.06,p[1]);scene.add(o);return o};
 if(G.mode==0)G.dc=G.sites.map(p=>{const o=disc(p,0xff2222);o.visible=false;return o});siteMarkInit();if(G.mode==2){disc(m.t,0x22ff66);const cd=disc(m.host,0xa0522d);cd.scale.set(1.8,1,1.8);[[-5,0,.6,6],[5,0,.6,6],[0,-5,6,.6],[0,5,6,.6]].forEach(a=>add(m.host[0]+a[0],m.host[1]+a[1],a[2],a[3],3.2,0x7a4a2a));const hp=rnd(m.host,2);G.hm=new T.Group();[[.5,.9,.3,0,.95,0xff8a00],[.26,.26,.26,1.62,0,0xe0b090],[.42,.8,.26,.4,0,0x555555]].forEach(a=>{const o=new T.Mesh(new T.BoxGeometry(a[0],a[1],a[2]),new T.MeshLambertMaterial({color:a[5]}));o.position.set(a[4],a[3],0);G.hm.add(o)});const bc=new T.Mesh(new T.CylinderGeometry(.12,.12,40,8),new T.MeshBasicMaterial({color:0xffa500,transparent:true,opacity:.5}));bc.position.y=20;G.hm.add(bc);G.hm.position.set(hp[0],G.mo?spot(hp[0],hp[1]).y:0,hp[1]);scene.add(G.hm)}
