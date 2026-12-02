@@ -1946,7 +1946,8 @@ const q=new T.Box3().setFromObject(x),z=new T.Vector3();q.getSize(z);if(z.x>=ms.
 /* spawn points in the map .json were always written for the old 54 m fitted map, so they are moved to match the real size */
 return{f:k*SC.side/54,D:Math.max(ms.x,ms.z)}}
 function start(m,k){if(!k)ACC.mReset();const MO=MD['map'+MAPS.indexOf(m)],Z=L.mode==0&&!MO?3:1,M0=m;m=Object.assign({},m,{t:m.t.map(v=>v*Z),site:m.site.map(v=>v*Z),host:L.mode==2?[-m.t[0]*.8,-m.t[1]*.75]:m.host.map(v=>v*Z)});AR=29*Z;scene=new T.Scene();scene.background=new T.Color(m.sky);scene.fog=new T.Fog(m.sky,40,Z>1?170:90);scene.add(cam);
-scene.add(new T.HemisphereLight(0xffffff,0x444444,1.1));const dl=new T.DirectionalLight(0xffffff,.8);dl.position.set(20,40,10);scene.add(dl);
+/* the built-in maps use dark colours, so they need strong light (1.8 on a flat floor). A .glb map has its real colours, which that much light washes out to white / cream, so a map file gets about 1.0 on a flat floor */
+scene.add(new T.HemisphereLight(0xffffff,MO?0x8a8a8a:0x444444,MO?.62:1.1));const dl=new T.DirectionalLight(0xffffff,MO?.5:.8);dl.position.set(20,40,10);scene.add(dl);
 const fl=new T.Mesh(new T.PlaneGeometry(64*Z,64*Z),new T.MeshLambertMaterial({color:m.fl}));fl.rotation.x=-Math.PI/2;if(!MO)scene.add(fl);walls=MO?[]:[fl];boxes=[];
 const add=(x,z,w,d,h,c)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color:c}));o.position.set(x,h/2,z);scene.add(o);walls.push(o);boxes.push({x,z,w,d,h})};
 (MO?[]:m.b).forEach(b=>add(b[0]*Z,b[1]*Z,b[2]*(Z>1?2:1),b[3]*(Z>1?2:1),b[4],b[4]<2?m.cr:m.wl));(MO?[]:[[0,-31,64,2],[0,31,64,2],[-31,0,2,64],[31,0,2,64]]).forEach(a=>add(a[0]*Z,a[1]*Z,a[2]*(a[2]>5?Z:1),a[3]*(a[3]>5?Z:1),6,m.wl));
