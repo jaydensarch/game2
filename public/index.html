@@ -1911,7 +1911,7 @@ const Dt=AR*.36,Dmin=AR*.22;let best=null,bs=1e12;const P2=C.length>=2?C:ALL;
 for(let i=0;i<P2.length;i++)for(let j=i+1;j<P2.length;j++){const dd=d(P2[i],P2[j]);if(dd<Dmin)continue;const sc=Math.abs(dd-Dt)+(d(P2[i],c0)+d(P2[j],c0))*.5;if(sc<bs){bs=sc;best=[P2[i],P2[j]]}}
 if(!best){const a=P2[0],b=ALL.slice().sort((p,q)=>d(q,a)-d(p,a))[0];best=[a,b]}
 let [A,B]=best;if(rr()<.5)[A,B]=[B,A];
-const mn=p=>Math.min(d(p,A),d(p,B)),t=ALL.slice().sort((p,q)=>mn(q)-mn(p))[0],h=ALL.filter(p=>d(p,t)>AR*.3).sort((p,q)=>d(p,c0)-d(q,c0))[0]||ALL[0];
+const mn=p=>Math.min(d(p,A),d(p,B)),TIN=ALL.filter(p=>Math.hypot(p[0],p[1])<=AR*.5&&openArea(p[0],p[1])),TP=TIN.length>=3?TIN:ALL,t=TP.slice().sort((p,q)=>mn(q)-mn(p))[0],h=ALL.filter(p=>d(p,t)>AR*.3).sort((p,q)=>d(p,c0)-d(q,c0))[0]||ALL[0];
 return{t,site:A,site2:B,host:h}}
 /* ---- CUSTOM MAP LOOK ----
    The game draws in plain (linear) colour with no sRGB step, like the guns and arms already handle. A .glb map is made for sRGB, so without this its textures
@@ -1948,6 +1948,8 @@ root.userData.mi=mi;console.log('[map] colours fixed for '+(name||'map')+': '+mi
    Now a .glb map keeps its real size (glTF files are in metres, a player is 1.7 m tall). Only a file whose size makes no sense is fixed:
    over 1.5 km wide = made in centimetres (x0.01), under 8 m wide = fitted to 54 m like before.
    The map's .json can set it by hand:  "scale": 2  (times the file size)   or   "size": 120  (widest side in metres). */
+/* widest side in metres for a map file that has no "size"/"scale" in its .json: [name pattern, metres]. The Test menu > Map size beats this. */
+const MAPSIZE=[[/desert.?city/i,225]];
 function mapScale(src,c,bx){c=c||{};const b=bx||new T.Box3().setFromObject(src),s=b.getSize(new T.Vector3()),side=Math.max(s.x,s.z);if(!(side>1e-6))return{k:1,side:1,why:'empty map'};
 if(+c.size>0)return{k:+c.size/side,side,why:'"size": '+c.size+' m from the map .json'};
 if(+c.scale>0)return{k:+c.scale,side,why:'"scale": '+c.scale+' from the map .json'};
@@ -1985,7 +1987,7 @@ const fl=new T.Mesh(new T.PlaneGeometry(64*Z,64*Z),new T.MeshLambertMaterial({co
 const add=(x,z,w,d,h,c)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color:c}));o.position.set(x,h/2,z);scene.add(o);walls.push(o);boxes.push({x,z,w,d,h})};
 (MO?[]:m.b).forEach(b=>add(b[0]*Z,b[1]*Z,b[2]*(Z>1?2:1),b[3]*(Z>1?2:1),b[4],b[4]<2?m.cr:m.wl));(MO?[]:[[0,-31,64,2],[0,31,64,2],[-31,0,2,64],[31,0,2,64]]).forEach(a=>add(a[0]*Z,a[1]*Z,a[2]*(a[2]>5?Z:1),a[3]*(a[3]>5?Z:1),6,m.wl));
 if(Z>1&&!MO)for(let i=0;i<45;i++){const x=(Math.random()-.5)*160,z=(Math.random()-.5)*160;if([m.t,m.site].every(p=>Math.hypot(x-p[0],z-p[1])>14))add(x,z,3+Math.random()*4,3+Math.random()*4,1.5+Math.random()*2.5,m.cr)}
-let AL=null;cam.far=400;cam.updateProjectionMatrix();if(MO){const LC=loadCustom(MO,L.mode==3&&tszGet(M0.n)?Object.assign({},M0.cfg,{size:tszGet(M0.n)}):M0.cfg);if(LC){const f=LC.f;if(isFinite(f)&&f>0&&Math.abs(f-1)>1e-3){m.t=m.t.map(v=>v*f);m.site=m.site.map(v=>v*f);m.host=m.host.map(v=>v*f)}
+let AL=null;cam.far=400;cam.updateProjectionMatrix();if(MO){const c0=M0.cfg||{},dsz=!(+c0.size>0||+c0.scale>0)&&(MAPSIZE.find(r=>r[0].test(M0.n))||[])[1],tsz=L.mode==3?tszGet(M0.n):0;const LC=loadCustom(MO,tsz?Object.assign({},c0,{size:tsz}):dsz?Object.assign({},c0,{size:dsz}):c0);if(LC){const f=LC.f;if(isFinite(f)&&f>0&&Math.abs(f-1)>1e-3){m.t=m.t.map(v=>v*f);m.site=m.site.map(v=>v*f);m.host=m.host.map(v=>v*f)}
 /* fog and view distance follow the map size, so a big map is not washed out to the sky colour or cut off */scene.fog.near=Math.max(40,LC.D*.6);scene.fog.far=Math.max(90,LC.D*1.6);cam.far=Math.min(6000,Math.max(400,LC.D*2.5,(LC.S||0)*1.05));cam.updateProjectionMatrix()}const au=M0.auto;if(au&&(au.t||au.site||au.host)){AL=autoLayout();if(au.t)m.t=AL.t;if(au.site)m.site=AL.site;if(au.host)m.host=AL.host}}G={m,mo:!!MO,dy:MO?Math.max(2.2,Math.min(MTOP,40)+1.5):2.2,mode:L.mode,pl:0,bt:0,df:0,tk:0,h:0,us:0,them:0,over:0,inf:'',pr:'',pb:L.mode?0:30,tm:240,m0:M0,sites:[m.site,[Math.abs(m.site[0])<=AR*5/29?AR*25/29:-m.site[0],m.site[1]]],ps:0,sp:[0,0],D:{x:m.t[0],z:m.t[1]},rt:0,ra:k?k.ra:0,rd:k?k.rd:0};
 if(AL&&M0.auto.site)G.sites=[AL.site,AL.site2];if(G.mode==0&&!MO)G.sites.forEach(sp=>[[-6,0,.5,7],[6,0,.5,7],[0,-6,7,.5],[0,6,7,.5]].forEach(a=>{const o=new T.Mesh(new T.BoxGeometry(a[2],3,a[3]),new T.MeshLambertMaterial({color:0xb08a3a})),x=sp[0]+a[0],z=sp[1]+a[1],bx={x,z,w:a[2],d:a[3],h:3};o.position.set(x,1.5,z);o.userData.sw={hp:200,box:bx};scene.add(o);walls.push(o);boxes.push(bx)}));
 const disc=(p,c)=>{const o=new T.Mesh(new T.CylinderGeometry(4,4,.1,24),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.35}));o.position.set(p[0],(G.mo?spot(p[0],p[1]).y:0)+.06,p[1]);scene.add(o);return o};
