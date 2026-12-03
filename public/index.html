@@ -1894,21 +1894,20 @@ b.x=p[0];b.z=p[1];b.y=G.mo?spot(b.x,b.z).y:0;b.ty=b.y;b.hp=100;b.alive=1;b.g.pos
 const GR=new T.Raycaster(),DN=new T.Vector3(0,-1,0),UPV=new T.Vector3(0,1,0);let MM=[],GM=[],SPC=new Map(),MTOP=0;
 const wny=h=>h.face?h.face.normal.clone().transformDirection(h.object.matrixWorld).y:1;
 function gh(x,z,fy){GR.set(new T.Vector3(x,fy,z),DN);GR.far=600;const h=GR.intersectObjects(MM,false);for(const q of h)if(wny(q)>.45)return q.point.y;return null}
-/* Player-vs-custom-map collision. Sweep a small capsule (centre + 8 points around the
-   player's radius) at three heights. This catches thin walls and corners that the old
-   single chest-height ray could pass beside. */
-const BLK_R=.34,BLK_RING=[[0,0],[1,0],[.7071,.7071],[0,1],[-.7071,.7071],[-1,0],[-.7071,-.7071],[0,-1],[.7071,-.7071]],BLK_H=[.18,.88,1.52];
+/* Lightweight wall sweep: three rays across player width at chest height.
+   Reverse each ray so single-sided GLB faces collide from either side. */
+const BLK_R=.22;
 function blk(x0,z0,x1,z1,y){
  const dx=x1-x0,dz=z1-z0,d=Math.hypot(dx,dz);
  if(d<1e-6)return false;
- const dir=new T.Vector3(dx/d,0,dz/d);
- GR.far=d+.025;
- for(const h of BLK_H){
-  for(const p of BLK_RING){
-   const sx=x0+p[0]*BLK_R,sz=z0+p[1]*BLK_R;
-   GR.set(new T.Vector3(sx,y+h,sz),dir);
-   if(GR.intersectObjects(MM,false).some(q=>Math.abs(wny(q))<.65))return true;
-  }
+ const ux=dx/d,uz=dz/d,px=-uz*BLK_R,pz=ux*BLK_R,dir=new T.Vector3(ux,0,uz);
+ GR.far=d+.02;
+ for(const side of [1,-1]){
+  const ox=side*px,oz=side*pz,sx=x0+ox,sz=z0+oz,ex=x1+ox,ez=z1+oz;
+  GR.set(new T.Vector3(sx,y+.82,sz),dir);
+  if(GR.intersectObjects(MM,false).some(q=>Math.abs(wny(q))<.65))return true;
+  GR.set(new T.Vector3(ex,y+.82,ez),dir.clone().negate());
+  if(GR.intersectObjects(MM,false).some(q=>Math.abs(wny(q))<.65))return true;
  }
  return false;
 }
@@ -1988,7 +1987,7 @@ MM=[];GM=[];SPC=new Map();const mb=solid(o),ms=new T.Vector3();mb.getSize(ms);MT
 let SKD=0;if(SKY.length){const sb=new T.Box3();SKY.forEach(x=>{sb.union(new T.Box3().setFromObject(x));x.material=Array.isArray(x.material)?x.material.map(skyMat):skyMat(x.material);x.renderOrder=-10;x.frustumCulled=false});SKD=sb.getSize(new T.Vector3()).length();console.log('[map] sky object found and kept as background, not counted in the map size: '+SKY.map(x=>x.name||'(no name)').join(', '))}
 /* the play area follows the real map size (players, bots and spawns are kept inside it) */
 AR=Math.max(ms.x,ms.z)/2+2;console.log('[map] size '+ms.x.toFixed(1)+' x '+ms.z.toFixed(1)+' m, '+ms.y.toFixed(1)+' m tall ('+SC.why+')');LASTMAP={src:src,w:Math.max(ms.x,ms.z),size:ms.x.toFixed(0)+' x '+ms.z.toFixed(0)+' m, '+ms.y.toFixed(0)+' m tall ('+SC.why+')'+(SKY.length?'; sky ball/box in the file left out of the size':'')};
-o.traverse(x=>{if(!x.isMesh||SKS.has(x))return;MM.push(x);walls.push(x);(Array.isArray(x.material)?x.material:[x.material]).forEach(m=>{if(m){/* Raycaster normally ignores the back of single-sided GLB surfaces. Walls must collide from either side. */m.side=T.DoubleSide;m.needsUpdate=true;if(m.isMeshStandardMaterial){m.metalness=Math.min(m.metalness||0,.2);m.roughness=Math.max(m.roughness||0,.6)}}});
+o.traverse(x=>{if(!x.isMesh||SKS.has(x))return;MM.push(x);walls.push(x);(Array.isArray(x.material)?x.material:[x.material]).forEach(m=>{if(m&&m.isMeshStandardMaterial){m.metalness=Math.min(m.metalness||0,.2);m.roughness=Math.max(m.roughness||0,.6)}});
 const q=new T.Box3().setFromObject(x),z=new T.Vector3();q.getSize(z);if(z.x>=ms.x*.5&&z.z>=ms.z*.5)GM.push(x)});
 /* spawn points in the map .json were always written for the old 54 m fitted map, so they are moved to match the real size */
 return{f:k*SC.side/54,D:Math.max(ms.x,ms.z),S:SKD}}
@@ -2073,8 +2072,6 @@ const ox=P.x,oz=P.z,nx=ox+(f[0]*mz+r[0]*mx)/l*sp,nz=oz+(f[1]*mz+r[1]*mx)/l*sp;
 if(G.mo){
  if(!blk(ox,oz,nx,nz,P.y)){P.x=nx;P.z=nz}
  else{
-  /* Resolve each axis independently so the player slides along walls instead of
-     sticking at corners or having the whole diagonal step rejected. */
   if(!blk(ox,oz,nx,oz,P.y))P.x=nx;
   if(!blk(P.x,oz,P.x,nz,P.y))P.z=nz;
  }
