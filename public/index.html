@@ -1894,7 +1894,24 @@ b.x=p[0];b.z=p[1];b.y=G.mo?spot(b.x,b.z).y:0;b.ty=b.y;b.hp=100;b.alive=1;b.g.pos
 const GR=new T.Raycaster(),DN=new T.Vector3(0,-1,0),UPV=new T.Vector3(0,1,0);let MM=[],GM=[],SPC=new Map(),MTOP=0;
 const wny=h=>h.face?h.face.normal.clone().transformDirection(h.object.matrixWorld).y:1;
 function gh(x,z,fy){GR.set(new T.Vector3(x,fy,z),DN);GR.far=600;const h=GR.intersectObjects(MM,false);for(const q of h)if(wny(q)>.45)return q.point.y;return null}
-function blk(x0,z0,x1,z1,y){const dx=x1-x0,dz=z1-z0,d=Math.hypot(dx,dz);if(d<1e-6)return false;GR.set(new T.Vector3(x0,y+.9,z0),new T.Vector3(dx/d,0,dz/d));GR.far=d+.35;return GR.intersectObjects(MM,false).some(q=>Math.abs(wny(q))<.6)}
+/* Player-vs-custom-map collision. Sweep a small capsule (centre + 8 points around the
+   player's radius) at three heights. This catches thin walls and corners that the old
+   single chest-height ray could pass beside. */
+const BLK_R=.34,BLK_RING=[[0,0],[1,0],[.7071,.7071],[0,1],[-.7071,.7071],[-1,0],[-.7071,-.7071],[0,-1],[.7071,-.7071]],BLK_H=[.18,.88,1.52];
+function blk(x0,z0,x1,z1,y){
+ const dx=x1-x0,dz=z1-z0,d=Math.hypot(dx,dz);
+ if(d<1e-6)return false;
+ const dir=new T.Vector3(dx/d,0,dz/d);
+ GR.far=d+.025;
+ for(const h of BLK_H){
+  for(const p of BLK_RING){
+   const sx=x0+p[0]*BLK_R,sz=z0+p[1]*BLK_R;
+   GR.set(new T.Vector3(sx,y+h,sz),dir);
+   if(GR.intersectObjects(MM,false).some(q=>Math.abs(wny(q))<.65))return true;
+  }
+ }
+ return false;
+}
 function spot(x,z){const k=Math.round(x/1.5)+','+Math.round(z/1.5);let c=SPC.get(k);if(c)return c;c={ok:0,y:0};
 const src=GM.length?GM:MM;GR.set(new T.Vector3(x,1000,z),DN);GR.far=2000;const hs=GR.intersectObjects(src,false).filter(q=>wny(q)>.45);
 if(hs.length){const y=GM.length?hs[0].point.y:hs[hs.length-1].point.y;GR.set(new T.Vector3(x,y+.15,z),UPV);GR.far=2.2;c.y=y;c.ok=(!GR.intersectObjects(MM,false).length&&free(x,z))?1:0}
@@ -1971,7 +1988,7 @@ MM=[];GM=[];SPC=new Map();const mb=solid(o),ms=new T.Vector3();mb.getSize(ms);MT
 let SKD=0;if(SKY.length){const sb=new T.Box3();SKY.forEach(x=>{sb.union(new T.Box3().setFromObject(x));x.material=Array.isArray(x.material)?x.material.map(skyMat):skyMat(x.material);x.renderOrder=-10;x.frustumCulled=false});SKD=sb.getSize(new T.Vector3()).length();console.log('[map] sky object found and kept as background, not counted in the map size: '+SKY.map(x=>x.name||'(no name)').join(', '))}
 /* the play area follows the real map size (players, bots and spawns are kept inside it) */
 AR=Math.max(ms.x,ms.z)/2+2;console.log('[map] size '+ms.x.toFixed(1)+' x '+ms.z.toFixed(1)+' m, '+ms.y.toFixed(1)+' m tall ('+SC.why+')');LASTMAP={src:src,w:Math.max(ms.x,ms.z),size:ms.x.toFixed(0)+' x '+ms.z.toFixed(0)+' m, '+ms.y.toFixed(0)+' m tall ('+SC.why+')'+(SKY.length?'; sky ball/box in the file left out of the size':'')};
-o.traverse(x=>{if(!x.isMesh||SKS.has(x))return;MM.push(x);walls.push(x);(Array.isArray(x.material)?x.material:[x.material]).forEach(m=>{if(m&&m.isMeshStandardMaterial){m.metalness=Math.min(m.metalness||0,.2);m.roughness=Math.max(m.roughness||0,.6)}});
+o.traverse(x=>{if(!x.isMesh||SKS.has(x))return;MM.push(x);walls.push(x);(Array.isArray(x.material)?x.material:[x.material]).forEach(m=>{if(m){/* Raycaster normally ignores the back of single-sided GLB surfaces. Walls must collide from either side. */m.side=T.DoubleSide;m.needsUpdate=true;if(m.isMeshStandardMaterial){m.metalness=Math.min(m.metalness||0,.2);m.roughness=Math.max(m.roughness||0,.6)}}});
 const q=new T.Box3().setFromObject(x),z=new T.Vector3();q.getSize(z);if(z.x>=ms.x*.5&&z.z>=ms.z*.5)GM.push(x)});
 /* spawn points in the map .json were always written for the old 54 m fitted map, so they are moved to match the real size */
 return{f:k*SC.side/54,D:Math.max(ms.x,ms.z),S:SKD}}
@@ -2052,7 +2069,16 @@ if(P.dead>0){P.dead-=dt;if(P.dead<=0){const p=MPO.on?MPO.spawnPt():rnd(G.m.t,5);
 else{const f=[-Math.sin(P.yaw),-Math.cos(P.yaw)],r=[Math.cos(P.yaw),-Math.sin(P.yaw)],w=cur(),A=att();
 const mx=(dn('right')?1:0)-(dn('left')?1:0)+GP.mx+TC.mx,mz=(dn('fwd')?1:0)-(dn('back')?1:0)+GP.mz+TC.mz,l=Math.max(1,Math.hypot(mx,mz)),sp=(dn('walk')?3:6)*dt;P.moving=(mx||mz)?1:0;
 look(dt);
-const ox=P.x,oz=P.z;P.x+=(f[0]*mz+r[0]*mx)/l*sp;P.z+=(f[1]*mz+r[1]*mx)/l*sp;if(G.mo&&(ox!==P.x||oz!==P.z)&&blk(ox,oz,P.x,P.z,P.y)){const nx=P.x,nz=P.z;P.x=ox;P.z=oz;if(!blk(ox,oz,nx,oz,P.y))P.x=nx;else if(!blk(ox,oz,ox,nz,P.y))P.z=nz}
+const ox=P.x,oz=P.z,nx=ox+(f[0]*mz+r[0]*mx)/l*sp,nz=oz+(f[1]*mz+r[1]*mx)/l*sp;
+if(G.mo){
+ if(!blk(ox,oz,nx,nz,P.y)){P.x=nx;P.z=nz}
+ else{
+  /* Resolve each axis independently so the player slides along walls instead of
+     sticking at corners or having the whole diagonal step rejected. */
+  if(!blk(ox,oz,nx,oz,P.y))P.x=nx;
+  if(!blk(P.x,oz,P.x,nz,P.y))P.z=nz;
+ }
+}else{P.x=nx;P.z=nz}
 let gY=0;if(G.mo){if(P.lx!==P.x||P.lz!==P.z||P.y>P.gy+.02){const g0=gh(P.x,P.z,P.y+.8);if(g0!==null)P.gy=g0;P.lx=P.x;P.lz=P.z}gY=P.gy}if(dn('jump')&&P.y<=gY+.02)P.vy=6.5;P.vy-=18*dt;P.y=Math.max(gY,P.y+P.vy*dt);if(P.y<=gY)P.vy=0;col(P,.4);
 P.spray=Math.max(0,P.spray-dt*8);P.cd-=dt;
 if(P.rel>0){P.rel-=dt;if(P.rel<=0){P.rel=0;P.ammo[P.slot]=mxA(P.slot)}}
