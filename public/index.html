@@ -1893,7 +1893,14 @@ b.x=p[0];b.z=p[1];b.y=G.mo?spot(b.x,b.z).y:0;b.ty=b.y;b.hp=100;b.alive=1;b.g.pos
 /* ---------- custom-map ground / wall / spawn helpers ---------- */
 const GR=new T.Raycaster(),DN=new T.Vector3(0,-1,0),UPV=new T.Vector3(0,1,0);let MM=[],GM=[],SPC=new Map(),MTOP=0,MMAT=[];
 const wny=h=>h.face?h.face.normal.clone().transformDirection(h.object.matrixWorld).y:1;
-function gh(x,z,fy){GR.set(new T.Vector3(x,fy,z),DN);GR.far=600;const h=GR.intersectObjects(MM,false);for(const q of h)if(wny(q)>.45)return q.point.y;return null}
+function gh(x,z,fy){GR.set(new T.Vector3(x,fy,z),DN);GR.far=600;const h=GR.intersectObjects(MM,false);for(const q of h)if(Math.abs(wny(q))>.45)return q.point.y;return null}
+/* the player has a body: rays at knee/chest/head height, and a little to each side, so low pipes, high beams and wall corners stop you instead of letting the camera slide inside them */
+const BPH=[.6,1.2,1.7],BPL=[0,.28,-.28];
+const PUD=[new T.Vector3(1,0,0),new T.Vector3(-1,0,0),new T.Vector3(0,0,1),new T.Vector3(0,0,-1)];
+// keep a body-width gap to walls so the camera never pokes through them
+function pushP(){const o=new T.Vector3(P.x,P.y+1,P.z);let px=0,pz=0;for(const d of PUD){GR.set(o,d);GR.far=.3;for(const q of GR.intersectObjects(MM,false)){if(Math.abs(wny(q))<.6){const k=.3-q.distance;px-=d.x*k;pz-=d.z*k;break}}}if(px||pz){P.x+=px;P.z+=pz}}
+function blkP(x0,z0,x1,z1,y){const dx=x1-x0,dz=z1-z0,d=Math.hypot(dx,dz);if(d<1e-6)return false;const ux=dx/d,uz=dz/d,px=-uz,pz=ux,dir=new T.Vector3(ux,0,uz);
+for(const h of BPH)for(const l of BPL){GR.set(new T.Vector3(x0+px*l,y+h,z0+pz*l),dir);GR.far=d+.3;if(GR.intersectObjects(MM,false).some(q=>Math.abs(wny(q))<.6))return true}return false}
 function blk(x0,z0,x1,z1,y){const dx=x1-x0,dz=z1-z0,d=Math.hypot(dx,dz);if(d<1e-6)return false;GR.set(new T.Vector3(x0,y+.9,z0),new T.Vector3(dx/d,0,dz/d));GR.far=d+.35;return GR.intersectObjects(MM,false).some(q=>Math.abs(wny(q))<.6)}
 /* is this standing spot inside a rock / wall, or jammed against one? Rays are cast both ways through every face (the map's faces are normally one-sided, so a point
    inside a solid sees no wall at all), and a ray that first hits the BACK of a face means the point is inside that solid. */
@@ -1910,6 +1917,10 @@ SPC.set(k,c);return c}
 function roomy(x,z,need){need=need||120;const st=2,seen=new Set([Math.round(x/st)+','+Math.round(z/st)]),q=[[x,z,spot(x,z).y]];let n=0;
 while(q.length&&n<need){const[cx,cz,cy]=q.shift();n++;for(const[dx,dz]of[[st,0],[-st,0],[0,st],[0,-st]]){const nx=cx+dx,nz=cz+dz,k=Math.round(nx/st)+','+Math.round(nz/st);if(seen.has(k)||Math.hypot(nx,nz)>AR)continue;seen.add(k);const s=spot(nx,nz);if(!s.g||Math.abs(s.y-cy)>.9||blk(cx,cz,nx,nz,cy))continue;q.push([nx,nz,s.y])}}
 return n>=need}
+/* "stuck? move me out": back to somewhere you stood a few seconds ago that has room to walk, else the team spawn */
+function unstick(){if(!G||!G.mo||!P||(typeof MPO!=='undefined'&&MPO.on))return false;const h=P.sh||[];let to=null;for(let i=h.length-5;i>=0&&!to;i--){const q=h[i];if(spot(q[0],q[2]).ok&&roomy(q[0],q[2]))to=[q[0],q[2]]}
+if(!to){for(let i=0;i<20&&!to;i++){const q=rnd(G.m.t,4+i);if(spot(q[0],q[1]).ok&&roomy(q[0],q[1]))to=q}}if(!to)to=anySpot();
+P.x=to[0];P.z=to[1];P.y=spot(to[0],to[1]).y;P.gy=P.y;P.vy=0;P.lx=P.lz=null;P.sh=[];try{$('pr').textContent='Moved you out'}catch(e){}return true}
 function anySpot(){for(let i=0;i<250;i++){const R=(i<150?.5:1)*(AR-2),x=(Math.random()*2-1)*R,z=(Math.random()*2-1)*R;if(spot(x,z).ok&&(i>=150||openArea(x,z)))return[x,z]}return[0,0]}
 function openArea(x,z){let n=0;[[4,0],[-4,0],[0,4],[0,-4],[3,3],[-3,3],[3,-3],[-3,-3]].forEach(o=>{if(spot(x+o[0],z+o[1]).ok)n++});return n>=5}
 /* looks at the real map: sites go near the middle, a good distance apart; attackers spawn far from both */
@@ -2069,8 +2080,9 @@ if(P.dead>0){P.dead-=dt;if(P.dead<=0){const p=MPO.on?MPO.spawnPt():rnd(G.m.t,5);
 else{const f=[-Math.sin(P.yaw),-Math.cos(P.yaw)],r=[Math.cos(P.yaw),-Math.sin(P.yaw)],w=cur(),A=att();
 const mx=(dn('right')?1:0)-(dn('left')?1:0)+GP.mx+TC.mx,mz=(dn('fwd')?1:0)-(dn('back')?1:0)+GP.mz+TC.mz,l=Math.max(1,Math.hypot(mx,mz)),sp=(dn('walk')?3:6)*dt;P.moving=(mx||mz)?1:0;
 look(dt);
-const ox=P.x,oz=P.z;P.x+=(f[0]*mz+r[0]*mx)/l*sp;P.z+=(f[1]*mz+r[1]*mx)/l*sp;if(G.mo&&(ox!==P.x||oz!==P.z)&&blk(ox,oz,P.x,P.z,P.y)){const nx=P.x,nz=P.z;P.x=ox;P.z=oz;if(!blk(ox,oz,nx,oz,P.y))P.x=nx;else if(!blk(ox,oz,ox,nz,P.y))P.z=nz}
-let gY=0;if(G.mo){if(P.lx!==P.x||P.lz!==P.z||P.y>P.gy+.02){const g0=gh(P.x,P.z,P.y+.8);if(g0!==null)P.gy=g0;P.lx=P.x;P.lz=P.z}gY=P.gy}if(dn('jump')&&P.y<=gY+.02)P.vy=6.5;P.vy-=18*dt;P.y=Math.max(gY,P.y+P.vy*dt);if(P.y<=gY)P.vy=0;col(P,.4);
+const ox=P.x,oz=P.z;P.x+=(f[0]*mz+r[0]*mx)/l*sp;P.z+=(f[1]*mz+r[1]*mx)/l*sp;if(G.mo&&(ox!==P.x||oz!==P.z)&&blkP(ox,oz,P.x,P.z,P.y)){const nx=P.x,nz=P.z;P.x=ox;P.z=oz;if(!blkP(ox,oz,nx,oz,P.y))P.x=nx;else if(!blkP(ox,oz,ox,nz,P.y))P.z=nz}
+if(G.mo&&(ox!==P.x||oz!==P.z))pushP();
+let gY=0;if(G.mo){if(P.lx!==P.x||P.lz!==P.z||P.y>P.gy+.02){const g0=gh(P.x,P.z,P.y+.8);if(g0!==null)P.gy=g0;else if(P.x!==ox||P.z!==oz){P.x=ox;P.z=oz}P.lx=P.x;P.lz=P.z}gY=P.gy;P.sht=(P.sht||0)+dt;if(P.sht>.5){P.sht=0;if(P.y<=P.gy+.05&&spot(P.x,P.z).ok){const h=P.sh||(P.sh=[]);h.push([P.x,P.y,P.z]);if(h.length>30)h.shift()}}}if(dn('jump')&&P.y<=gY+.02)P.vy=6.5;P.vy-=18*dt;P.y=Math.max(gY,P.y+P.vy*dt);if(P.y<=gY)P.vy=0;col(P,.4);
 P.spray=Math.max(0,P.spray-dt*8);P.cd-=dt;
 if(P.rel>0){P.rel-=dt;if(P.rel<=0){P.rel=0;P.ammo[P.slot]=mxA(P.slot)}}
 if(P.fire&&P.cd<=0&&!P.rel){if(P.ammo[P.slot]>0){fire();if(!w.a)P.fire=0}else reload()}
@@ -2143,7 +2155,7 @@ document.addEventListener('pointerlockerror',()=>{if(G&&!G.over)go()});
 /* ====== TEST MENU: shown in the pause menu (Esc / pause button), ONLY in Test Mode ======
    Map, number of bots and bot type start a fresh test when you press "Restart test". Infinite ammo and "Respawn bots" work straight away. */
 function testPanel(){const ps=$('ps');if(!ps)return;const old=ps.querySelector('.tst');if(old)old.remove();
-if(G&&!G.over&&G.mode!==3){const root=MD['map'+MAPS.indexOf(G.m0)];if(root){const c=document.createElement('div');c.className='tst';c.innerHTML='<h3>Map file</h3>';const t=document.createElement('small');t.className='ti';t.textContent=(LASTMAP&&LASTMAP.size?'Size '+LASTMAP.size+'. ':'')+(root.userData.mi||'');c.append(t);ps.insertBefore(c,ps.children[1]||null)}return}
+if(G&&!G.over&&G.mode!==3){const root=MD['map'+MAPS.indexOf(G.m0)];if(root){const c=document.createElement('div');c.className='tst';c.innerHTML='<h3>Map file</h3>';const t=document.createElement('small');t.className='ti';t.textContent=(LASTMAP&&LASTMAP.size?'Size '+LASTMAP.size+'. ':'')+(root.userData.mi||'');c.append(t);if(G.mo&&!(typeof MPO!=='undefined'&&MPO.on)){const sb=document.createElement('div');sb.className='tc';btn(sb,'Stuck? Move me out',()=>{if(unstick())lock()});c.append(sb)}ps.insertBefore(c,ps.children[1]||null)}return}
 if(!G||G.mode!==3||G.over||(typeof MPO!=='undefined'&&MPO.on))return;
 const d=document.createElement('div');d.className='tst';d.innerHTML='<h3>Test settings</h3>';
 const cur0=Math.max(0,MAPS.indexOf(G.m0));let selMap=cur0;
@@ -2160,7 +2172,7 @@ const tw=document.createElement('div');tw.className='tc';const bf=btn(tw,'Friend
 const iw=document.createElement('div');iw.className='tc';const bi=btn(iw,'',()=>{TST.inf=TST.inf?0:1;pi();tstSave()});const pi=()=>{bi.textContent=TST.inf?'On':'Off';bi.classList.toggle('sel',!!TST.inf)};pi();row('Infinite ammo',iw);
 const ab=document.createElement('div');ab.className='tc';
 btn(ab,'Restart test',()=>{tstSave();dirty=0;try{start(MAPS[selMap]||G.m0);lock()}catch(err){console.error(err);info.textContent='Could not start: '+err.message}},'big');
-btn(ab,'Respawn bots',()=>{bots.forEach(b=>{b.hp=100;if(!b.alive)spawnBot(b)});lock()});d.append(ab);
+btn(ab,'Respawn bots',()=>{bots.forEach(b=>{b.hp=100;if(!b.alive)spawnBot(b)});lock()});if(G.mo)btn(ab,'Stuck? Move me out',()=>{if(unstick())lock()});d.append(ab);
 showInfo();d.append(hint,info);ps.insertBefore(d,ps.children[1]||null);if(!ps._tstR){ps._tstR=1;ps.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&/^Resume/.test(b.textContent)&&ps._tstD&&ps._tstD()){e.stopImmediatePropagation();e.preventDefault()}},true)}ps._tstD=()=>{if(!dirty)return false;dirty=0;try{start(MAPS[selMap]||G.m0);lock();return true}catch(err){console.error(err);return false}}}
 /* ====================== TOUCH CONTROLS ====================== */
 (function(){
