@@ -1741,8 +1741,9 @@ awp:{v:1.15,ch:1100,cd:.034,cg:1.15,b0:4800,b1:260,bd:.42,bg:1.15,f0:78,f1:27,fd
 mp9:{v:.62,ch:3400,cd:.012,cg:.8,b0:7500,b1:900,bd:.1,bg:.6,f0:175,f1:75,fd:.12,fg:.45,rv:.3,sl:.2,mc:.4},
 gl:{v:.55,ch:3000,cd:.012,cg:.8,b0:6800,b1:850,bd:.1,bg:.55,f0:210,f1:90,fd:.11,fg:.4,rv:.3,sl:.2,mc:.35},
 de:{v:.95,ch:1500,cd:.024,cg:1,b0:5200,b1:420,bd:.24,bg:.9,f0:105,f1:44,fd:.32,fg:.85,rv:.6,sl:.45,mc:.4}};
-function gprof(k,w){if(GPROF[k])return GPROF[k];w=w||WP[k]||{d:25,a:1};if(!w.a)return w.d>=90?GPROF.awp:w.d>=40?GPROF.de:GPROF.gl;return w.d>=24?GPROF.ak:w.d>=20?GPROF.m4:GPROF.mp9}
-const GSA={B:null,q:[],err:0};
+function gpn(k,w){if(GPROF[k])return k;w=w||WP[k]||{d:25,a:1};if(!w.a)return w.d>=90?'awp':w.d>=40?'de':'gl';return w.d>=24?'ak':w.d>=20?'m4':'mp9'}
+function gprof(k,w){return GPROF[gpn(k,w)]}
+const GSA={B:null,nv:0,err:0,fail:0};
 const gaErr=e=>{if(!GSA.err++)console.warn('[gun sound]',e)};
 function gaNoise(c){const n=c.sampleRate*2|0,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return b}
 /* room: a stereo burst of noise that fades and darkens, with a few early bounces */
@@ -1775,7 +1776,7 @@ const ss=c.createGain();ss.gain.value=(sup?.3:1)*p.sl*(1+Math.min(2,dist/40));ai
 /* boom */gaThump(B,t,bus,p.f0*rv,p.f1*rv,p.fd,p.fg*(sup?.35:1),1);gaThump(B,t,bus,p.f0*2*rv,p.f1*2*rv,p.fd*.5,.3*(sup?.35:1),0);
 /* action: the little metal tick right after the shot (louder when the blast is quiet) */
 {const m=p.mc*(sup?2.4:1);gaBurst(B,t+.028,bus,'bandpass',3200*rv,1.3,m*.2,.001,.006,.05);gaBurst(B,t+.05,bus,'bandpass',1500*rv,1,m*.1,.001,.01,.06)}
-GSA.q.push(t+1.6)}
+}
 /* bolt-action: work the bolt after the shot */
 function gaBolt(B,t,g,dist){const c=B.ctx,bus=c.createGain();bus.gain.value=g/(1+dist/5);bus.connect(B.mst);
 gaBurst(B,t,bus,'bandpass',1800,2,.3,.001,.012,.07);gaThump(B,t,bus,150,70,.06,.3,0);
@@ -1785,23 +1786,52 @@ if(n==='out'){gaBurst(B,t,bus,'bandpass',1100,1.2,.35,.002,.02,.1);gaThump(B,t+.
 else if(n==='in'){gaBurst(B,t,bus,'bandpass',2400,1.5,.45,.001,.008,.05);gaThump(B,t,bus,150,70,.09,.5,0);gaBurst(B,t+.03,bus,'bandpass',3200,2,.3,.001,.006,.04)}
 else if(n==='rack'){gaBurst(B,t,bus,'bandpass',2000,1.5,.4,.001,.008,.05);gaBurst(B,t+.09,bus,'bandpass',3000,1.8,.45,.001,.008,.05);gaBurst(B,t+.02,bus,'highpass',1500,.7,.15,.003,.03,.1)}
 else{gaBurst(B,t,bus,'bandpass',1800,1.5,.5,.001,.008,.04);gaThump(B,t,bus,220,110,.03,.25,0)}}
+/* ---- the small effects, written to play at time t into a chain B. They are not played live: each one is rendered ONCE into an AudioBuffer (see gaBake). ---- */
 /* brass hitting the floor: a short metal tinkle with a few inharmonic partials */
-function gaCasing(B,v,dist){const c=B.ctx,t=c.currentTime+.002,bus=c.createGain(),f0=3300+Math.random()*1500;bus.gain.value=Math.min(.5,.2*v)/(1+dist/4);bus.connect(B.mst);const sd=c.createGain();sd.gain.value=.3;bus.connect(sd);sd.connect(B.send);
+function gaCasingAt(B,t){const c=B.ctx,bus=c.createGain(),f0=3300+Math.random()*1500;bus.gain.value=1;bus.connect(B.mst);const sd=c.createGain();sd.gain.value=.3;bus.connect(sd);sd.connect(B.send);
 [1,2.76,5.4].forEach((m,i)=>{const o=c.createOscillator(),e=gaEnv(c,t,.5/(i+1),.0005,.012+.01*(1-i/3));o.type='sine';o.frequency.value=f0*m;o.connect(e);e.connect(bus);o.start(t);o.stop(t+.2)})}
-/* a bullet landing: kind = 'hard' | 'soft' | 'flesh'; d = distance in metres */
-function gaImpact(B,kind,d,pan){const c=B.ctx,t=c.currentTime+.005+Math.min(.5,d/343),bus=c.createGain();bus.gain.value=.7/(1+d/18);let out=bus;
-if(c.createStereoPanner&&pan){const pn=c.createStereoPanner();pn.pan.value=Math.max(-1,Math.min(1,pan));bus.connect(pn);out=pn}out.connect(B.mst);
+/* a bullet landing: kind = 'hard' | 'soft' | 'flesh'; ric = add a ricochet whine */
+function gaImpactAt(B,t,kind,ric){const c=B.ctx,bus=c.createGain();bus.gain.value=.7;bus.connect(B.mst);
 if(kind==='flesh'){gaThump(B,t,bus,170,70,.09,.7,0);gaBurst(B,t,bus,'lowpass',900,.7,.4,.001,.015,.08)}
 else if(kind==='soft'){gaBurst(B,t,bus,'lowpass',700,.7,.8,.001,.02,.12);gaThump(B,t,bus,120,60,.07,.5,0)}
 else{gaBurst(B,t,bus,'highpass',2500,.7,.5,.0005,.004,.03);const s=gaN(B,t,.1),f=gaF(c,'lowpass',1500,.8),e=gaEnv(c,t,.8,.001,.016);f.frequency.setValueAtTime(1500,t);f.frequency.exponentialRampToValueAtTime(250,t+.07);s.connect(f);f.connect(e);e.connect(bus);
-if(Math.random()<.28&&d>4){const s2=gaN(B,t+.012,.3),f2=gaF(c,'bandpass',5200,7),e2=gaEnv(c,t+.012,.5,.004,.07);f2.frequency.setValueAtTime(5200,t+.012);f2.frequency.exponentialRampToValueAtTime(1700,t+.3);s2.connect(f2);f2.connect(e2);e2.connect(bus)}}}
+if(ric){const s2=gaN(B,t+.012,.3),f2=gaF(c,'bandpass',5200,7),e2=gaEnv(c,t+.012,.5,.004,.07);f2.frequency.setValueAtTime(5200,t+.012);f2.frequency.exponentialRampToValueAtTime(1700,t+.3);s2.connect(f2);f2.connect(e2);e2.connect(bus)}}}
 /* a bullet snapping past your head */
-function gaWhiz(B,dd,pan){const c=B.ctx,t=c.currentTime+.005,bus=c.createGain();bus.gain.value=.55*(1-Math.min(1,dd/5));let out=bus;if(c.createStereoPanner&&pan){const pn=c.createStereoPanner();pn.pan.value=Math.max(-1,Math.min(1,pan));bus.connect(pn);out=pn}out.connect(B.mst);
-const s=gaN(B,t,.25),f=gaF(c,'bandpass',6500,3.5),e=gaEnv(c,t,1,.012,.05);f.frequency.setValueAtTime(6500,t);f.frequency.exponentialRampToValueAtTime(2000,t+.2);s.connect(f);f.connect(e);e.connect(bus)}
+function gaWhizAt(B,t){const c=B.ctx,s=gaN(B,t,.25),f=gaF(c,'bandpass',6500,3.5),e=gaEnv(c,t,1,.012,.05);f.frequency.setValueAtTime(6500,t);f.frequency.exponentialRampToValueAtTime(2000,t+.2);s.connect(f);f.connect(e);e.connect(B.mst)}
+/* ---- BAKING ----
+   Making a shot out of ~30 live audio nodes works, but firing a lot (guns + bots + shells + impacts) made hundreds of nodes a second, and on some
+   browsers / computers the audio then choked and stopped. So every effect is rendered ONCE, in the background, into a small AudioBuffer, and each
+   shot is then just a 3-node voice (buffer -> volume -> optional muffle/pan). Voices are counted and capped, and a watchdog restarts the audio if it dies. */
+const GBK={},OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+function gaBake(name,n,dur,build){if(GBK[name])return GBK[name];const E=GBK[name]={bufs:[]},B0=GSA.B;if(!B0||!OAC)return E;const sr=B0.ctx.sampleRate;
+for(let i=0;i<n;i++)try{const c=new OAC(2,Math.ceil(sr*dur),sr),B=gaChain(c,c.destination);build(B,i);const done=b=>{if(b)E.bufs.push(b)},pr=c.startRendering();if(pr&&pr.then)pr.then(done).catch(gaErr);else c.oncomplete=ev=>done(ev.renderedBuffer)}catch(er){gaErr(er)}
+return E}
+const gaBakeShot=(nm,sup)=>gaBake((sup?'shotS_':'shot_')+nm,sup?2:3,1.9,B=>{const p=GPROF[nm];gaShot(B,.01,p,{mine:1,sup});if(p.bolt)gaBolt(B,.63,sup?.6:1,0)});
+const gaBakeImp=nm=>nm==='imp_ric'?gaBake(nm,2,.9,B=>gaImpactAt(B,.01,'hard',1)):gaBake(nm,2,.9,B=>gaImpactAt(B,.01,nm.slice(4),0));
+const gaBakeCas=()=>gaBake('casing',4,.4,B=>gaCasingAt(B,.01));
+const gaBakeWhiz=()=>gaBake('whiz',3,.5,B=>gaWhizAt(B,.01));
+/* play a baked effect: o = {g volume, lp muffle Hz, pan, dl delay s, must: never skip} */
+function gaPlay(name,o){const E=GBK[name],B=GSA.B;if(!E||!E.bufs.length||!B)return false;if(GSA.nv>(o.must?60:26))return true;
+const c=B.ctx,s=c.createBufferSource(),g=c.createGain(),ns=[s,g];s.buffer=E.bufs[Math.random()*E.bufs.length|0];s.playbackRate.value=o.rate||.96+Math.random()*.08;g.gain.value=o.g;s.connect(g);let last=g;
+if(o.lp){const f=gaF(c,'lowpass',o.lp,.5);last.connect(f);last=f;ns.push(f)}
+if(o.pan&&c.createStereoPanner){const pn=c.createStereoPanner();pn.pan.value=Math.max(-1,Math.min(1,o.pan));last.connect(pn);last=pn;ns.push(pn)}
+last.connect(B.mst);GSA.nv++;s.onended=()=>{GSA.nv=Math.max(0,GSA.nv-1);ns.forEach(n=>{try{n.disconnect()}catch(x){}})};s.start(c.currentTime+.002+(o.dl||0),.009);return true}
+/* if the audio ever dies (context closed, stuck clock, repeated errors) start it again */
+function gaReset(){try{if(ac&&ac.state!=='closed')ac.close()}catch(e){}ac=null;GSA.B=null;GSA.nv=0;GSA.warm=0;GSA.lct=undefined;for(const k in GBK)delete GBK[k];console.warn('[gun sound] audio restarted')}
+function gaFail(){if(++GSA.fail>=3){GSA.fail=0;gaReset()}}
+function gaWatch(dt){GSA.wt=(GSA.wt||0)+dt;if(GSA.wt<1.5||!ac)return;GSA.wt=0;const st=ac.state;if(st==='closed'||(st==='running'&&GSA.lst==='running'&&ac.currentTime===GSA.lct)){gaReset();return}if(st==='suspended'||st==='interrupted'){try{ac.resume()}catch(e){}}if(GSA.nv>40&&st==='running')GSA.nv=Math.min(GSA.nv,20);GSA.lct=ac.currentTime;GSA.lst=st}
+/* bake the sounds this player will need, a few at a time, right after the match starts */
+function gaWarm(){if(!GFX.sfx||!S.vol||!P)return;const B=gaGet();if(!B||!OAC)return;try{const gk=P.slot?SEC[L.sec]:PRI[L.pri];gaBakeShot(gpn(gk),attK(gk).vol<1)}catch(e){gaErr(e)}
+if(GSA.warm)return;GSA.warm=1;const q=[()=>gaBakeImp('imp_hard'),gaBakeCas,gaBakeWhiz,()=>gaBakeImp('imp_soft'),()=>gaBakeImp('imp_flesh'),()=>gaBakeImp('imp_ric'),()=>gaBakeShot('ak',0),()=>gaBakeShot('m4',0),()=>gaBakeShot('mp9',0)];let i=0;const go=()=>{if(i<q.length&&GSA.B){try{q[i++]()}catch(e){gaErr(e)}setTimeout(go,120)}};setTimeout(go,300)}
 /* ---- entry points the game calls ---- */
-function gaMine(gk,w,sup){if(!GFX.sfx||!S.vol)return;const B=gaGet();if(!B)return;try{const t=B.ctx.currentTime+.004,p=gprof(gk,w);gaShot(B,t,p,{mine:1,sup});if(p.bolt)gaBolt(B,t+.62,sup?.6:1,0)}catch(e){gaErr(e)}}
-function gaOther(x,y,z,gk){if(!GFX.sfx||!S.vol||!P)return;const dx=x-P.x,dz=z-P.z,d=Math.hypot(dx,y-(P.y+1.6),dz);if(d>110)return;const B=gaGet();if(!B)return;try{const now=B.ctx.currentTime;GSA.q=GSA.q.filter(e=>e>now);if(GSA.q.length>=18&&d>6)return;
-const hz=Math.hypot(dx,dz)||1,pan=(dx*Math.cos(P.yaw)-dz*Math.sin(P.yaw))/hz*Math.min(1,hz/3);gaShot(B,now+.004+Math.min(.75,d/343),gprof(gk||'m4'),{d,pan:Math.max(-.9,Math.min(.9,pan)),g:.9})}catch(e){gaErr(e)}}
+function gaMine(gk,w,sup){if(!GFX.sfx||!S.vol)return;const B=gaGet();if(!B)return;try{const nm=gpn(gk,w);gaBakeShot(nm,sup);if(gaPlay((sup?'shotS_':'shot_')+nm,{g:1,must:1}))return;
+const t=B.ctx.currentTime+.004,p=GPROF[nm];gaShot(B,t,p,{mine:1,sup});if(p.bolt)gaBolt(B,t+.62,sup?.6:1,0)}catch(e){gaErr(e);gaFail()}}
+function gaOther(x,y,z,gk){if(!GFX.sfx||!S.vol||!P)return;const dx=x-P.x,dz=z-P.z,d=Math.hypot(dx,y-(P.y+1.6),dz);if(d>110)return;const B=gaGet();if(!B||(GSA.nv>=18&&d>6))return;
+try{const nm=gpn(gk||'m4'),hz=Math.hypot(dx,dz)||1,pan=Math.max(-.9,Math.min(.9,(dx*Math.cos(P.yaw)-dz*Math.sin(P.yaw))/hz*Math.min(1,hz/3))),dl=Math.min(.75,d/343);gaBakeShot(nm,0);
+if(!gaPlay('shot_'+nm,{g:.9/(1+d/7),lp:Math.max(700,15000/(1+d/8)),pan,dl})&&GSA.nv<8)gaShot(B,B.ctx.currentTime+.004+dl,GPROF[nm],{d,pan,g:.9})}catch(e){gaErr(e);gaFail()}}
+function gaImpact(kind,d,pan){if(!GFX.sfx||!S.vol||!gaGet())return;const nm=kind==='hard'&&d>4&&Math.random()<.28?'imp_ric':'imp_'+kind;gaBakeImp(nm);gaPlay(nm,{g:1/(1+d/18),dl:Math.min(.5,d/343),pan})}
+function gaCasing(v,dist){if(!GFX.sfx||!S.vol||!gaGet())return;gaBakeCas();gaPlay('casing',{g:Math.min(.5,.2*v)/(1+dist/4)})}
+function gaWhiz(dd,pan){if(!GFX.sfx||!S.vol||!gaGet())return;gaBakeWhiz();gaPlay('whiz',{g:.55*(1-Math.min(1,dd/5)),pan})}
 function gaReload(){if(!GFX.sfx||!S.vol)return;const B=gaGet();if(!B)return;const sl=P.slot;[[.32,'out'],[.95,'in'],[1.38,'rack']].forEach(([dt,n])=>setTimeout(()=>{if(!P||P.rel<=0||P.slot!==sl)return;try{gaMech(B,n)}catch(e){gaErr(e)}},dt*1000))}
 function gaClick(){if(!GFX.sfx||!S.vol)return;const B=gaGet();if(B)try{gaMech(B,'click')}catch(e){gaErr(e)}}
 function gaTick(head){if(!GFX.sfx||!S.vol)return;const B=gaGet();if(!B)return;try{const c=B.ctx,t=c.currentTime+.002,o=c.createOscillator(),e=gaEnv(c,t,.18,.001,.012);o.type='sine';o.frequency.value=head?2600:1700;o.connect(e);e.connect(B.mst);o.start(t);o.stop(t+.1)}catch(e){gaErr(e)}}
@@ -1848,7 +1878,7 @@ function gvSpark(p,v,l){const s=gvTake(GV.sk),u=s.userData;s.position.copy(p);u.
 /* one bullet hitting something: hole + dust + sparks (or a red mist on a bot), and the thud */
 const GVC=new T.Color(),GVG=new T.Color(0xa59882);
 function gvHit(h,ray){const o=h.object,u=o.userData||{};if(!h.point)return;const n=GV.n1;if(h.face)n.copy(h.face.normal).transformDirection(o.matrixWorld);else n.set(0,1,0);if(n.dot(ray.direction)>0)n.negate();
-const bot=!!u.bot,B=GFX.sfx&&S.vol?gaGet():null;if(B)try{gaImpact(B,bot?'flesh':u.sw?'soft':'hard',h.distance,0)}catch(e){gaErr(e)}
+const bot=!!u.bot;try{gaImpact(bot?'flesh':u.sw?'soft':'hard',h.distance,0)}catch(e){gaErr(e)}
 const p=GV.v1.copy(h.point).addScaledVector(n,.03);
 if(bot){GVC.setHex(0x8a2222);for(let i=0;i<3;i++)gvPuff(p,1,GV.v2.copy(n).multiplyScalar(.8),GVC,.3,.28,.45);return}
 if(GFX.decal){const d=gvTake(GV.dc),du=d.userData;d.position.copy(h.point).addScaledVector(n,.012);d.lookAt(GV.v2.copy(h.point).add(n));d.rotateZ(Math.random()*6.28);d.scale.setScalar(.13+Math.random()*.06);du.l=22;d.material.opacity=1;d.visible=true}
@@ -1869,14 +1899,14 @@ function gvOther(ax,ay,az,bx,by,bz,gk){try{gvEns();const o=GV.v1.set(ax,ay,az),e
 if(GFX.tracer)gvTracer(st,e,300,3,0xffcf80);
 if(GFX.flash){const s=gvTake(GV.fs),u=s.userData;s.position.copy(st);u.l=.06;s.material.map=GV.tx.fl[Math.random()*3|0];s.material.rotation=Math.random()*6.28;s.scale.setScalar(.45+Math.random()*.25);s.material.opacity=1;s.visible=true;if(GV.ft>.08&&Math.hypot(st.x-P.x,st.z-P.z)<30)gvLight(st,2.2)}
 gaOther(ax,ay,az,gk);
-if(GFX.sfx&&S.vol){const C=cam.position,t=Math.max(0,Math.min(L,GV.n1.copy(C).sub(o).dot(d))),q=GV.n1.copy(o).addScaledVector(d,t),dd=q.distanceTo(C);if(dd<5&&t>3){const B=gaGet();if(B){const side=GV.v1.copy(q).sub(C),pan=(side.x*Math.cos(P.yaw)-side.z*Math.sin(P.yaw))/(Math.hypot(side.x,side.z)||1);gaWhiz(B,dd,pan)}}}}catch(e){if(!GV.err++)console.warn('[gun fx]',e)}}
+if(GFX.sfx&&S.vol){const C=cam.position,t=Math.max(0,Math.min(L,GV.n1.copy(C).sub(o).dot(d))),q=GV.n1.copy(o).addScaledVector(d,t),dd=q.distanceTo(C);if(dd<5&&t>3){const side=GV.v1.copy(q).sub(C),pan=(side.x*Math.cos(P.yaw)-side.z*Math.sin(P.yaw))/(Math.hypot(side.x,side.z)||1);gaWhiz(dd,pan)}}}catch(e){if(!GV.err++)console.warn('[gun fx]',e)}}
 /* kick: gun slides back and tips up, then settles like a spring (called every frame while the view gun is posed) */
 function gvKick(dt){try{gvKick0(dt)}catch(e){if(!GV.err++)console.warn('[gun fx]',e)}}
 function gvKick0(dt){if(!vm)return;const w=26,z=.78,st=(x,v)=>{v+=(-w*w*x-2*z*w*v)*dt;return[x+v*dt,v]};
 [GV.kz,GV.kzv]=st(GV.kz,GV.kzv);[GV.kr,GV.krv]=st(GV.kr,GV.krv);[GV.kx,GV.kxv]=st(GV.kx,GV.kxv);[GV.kq,GV.kqv]=st(GV.kq,GV.kqv);
 const ads=P&&P.ads||0;vm.position.z+=GV.kz;vm.position.y+=GV.kz*.2;vm.position.x+=GV.kx;vm.rotation.x=GV.kr*1.6*(1-.7*ads);vm.rotation.z=GV.kq*(1-.8*ads)}
 /* everything else, once a frame */
-function gvUpd(dt){if(!running||!scene||GV.sc!==scene)return;GV.ft+=dt;GV.lt+=dt;
+function gvUpd(dt){try{gaWatch(dt)}catch(e){gaErr(e)}if(!running||!scene||GV.sc!==scene)return;GV.ft+=dt;GV.lt+=dt;
 GV.sh*=Math.exp(-14*dt);GV.tm+=dt;GV.sx=(Math.sin(GV.tm*91)*.0016)*GV.sh;GV.sy=(Math.sin(GV.tm*77+1)*.0012)*GV.sh;GV.sz=Math.sin(GV.tm*63)*.004*GV.sh;
 if(vm&&vm.fl){const f=vm.fl,u=f.userData,k=Math.max(0,1-GV.ft/.06);if(u&&u.star){f.visible=!!GV.fv&&k>0;if(!f.visible)GV.fv=0;else{u.star.material.opacity=Math.pow(k,.6);u.star.scale.setScalar(u.sz*(.75+.5*(1-k)));u.jets.forEach(j=>{j.material.opacity=Math.pow(k,.5);j.visible=u.jl>0;j.scale.set(u.jl*(.8+.4*(1-k)),u.jl*.32,1);j.position.z=-u.jl*.45})}}}
 if(GV.wl){const k=Math.max(0,1-GV.lt/.07);GV.wl.intensity=GV.li*k*k}
@@ -1886,7 +1916,7 @@ for(const s of GV.sk){if(!s.visible)continue;const u=s.userData;u.l-=dt;if(u.l<=
 for(const s of GV.fs){if(!s.visible)continue;const u=s.userData;u.l-=dt;if(u.l<=0){s.visible=false;continue}s.material.opacity=u.l/.06}
 for(const c of GV.ca){if(!c.visible)continue;const u=c.userData;u.l-=dt;if(u.l<=0){c.visible=false;continue}if(u.l<.4)c.scale.setScalar(u.l/.4);if(u.rest)continue;
 u.v.y-=9.8*dt;c.position.addScaledVector(u.v,dt);c.rotation.x+=u.w.x*dt;c.rotation.y+=u.w.y*dt;c.rotation.z+=u.w.z*dt;const fy=(G&&G.mo?P.gy:0)+.005;
-if(c.position.y<fy){c.position.y=fy;if(Math.abs(u.v.y)>.5&&u.b<3&&GFX.sfx&&S.vol){const B=gaGet();if(B)try{gaCasing(B,Math.min(1,Math.abs(u.v.y)/3),Math.hypot(c.position.x-P.x,c.position.z-P.z))}catch(e){gaErr(e)}}u.v.y*=-.38;u.v.x*=.55;u.v.z*=.55;u.w.multiplyScalar(.5);u.b++;if(Math.abs(u.v.y)<.5||u.b>3){u.rest=1;c.position.y=fy+.0048;c.rotation.set(0,Math.random()*6.28,Math.PI/2)}}}
+if(c.position.y<fy){c.position.y=fy;if(Math.abs(u.v.y)>.5&&u.b<3&&GFX.sfx&&S.vol){try{gaCasing(Math.min(1,Math.abs(u.v.y)/3),Math.hypot(c.position.x-P.x,c.position.z-P.z))}catch(e){gaErr(e)}}u.v.y*=-.38;u.v.x*=.55;u.v.z*=.55;u.w.multiplyScalar(.5);u.b++;if(Math.abs(u.v.y)<.5||u.b>3){u.rest=1;c.position.y=fy+.0048;c.rotation.set(0,Math.random()*6.28,Math.PI/2)}}}
 for(const t of GV.tr){if(!t.visible)continue;const u=t.userData;u.s+=u.sp*dt;const hd=Math.min(u.s,u.D),tl=Math.max(0,u.s-u.len);if(tl>=u.D){t.visible=false;continue}const mid=(hd+tl)/2;t.position.copy(u.a).addScaledVector(u.d,mid);const wd=Math.max(.014,cam.position.distanceTo(t.position)*.0012);t.scale.set(wd,wd,Math.max(.02,hd-tl))}
 for(const d of GV.dc){if(!d.visible)continue;const u=d.userData;u.l-=dt;if(u.l<=0){d.visible=false;continue}if(u.l<5)d.material.opacity=u.l/5}}
 const free=(x,z)=>!boxes.some(b=>Math.abs(x-b.x)<b.w/2+.7&&Math.abs(z-b.z)<b.d/2+.7);
@@ -1899,7 +1929,7 @@ g.fl=gvMakeFlash(g);
 let GB=null,A={opt:new T.Vector3(0,.05,-l*.4),muz:new T.Vector3(0,.01,-l-.2),mag:new T.Vector3(0,-.15,-l*.55),grip:new T.Vector3(0,-.05,-l*.85)};
 if(MD[gk]){g.children.forEach(c=>{if(c!==g.fl)c.visible=false});const fm=fitModel(MD[gk],l+.3,1,gk);g.add(fm);GB=new T.Box3().setFromObject(fm);if(fm.userData.anch)A=fm.userData.anch}
 A.len=l+.3;const R=addAtt(g,a,A);{const mk=new T.Object3D();mk.position.set(R.x,R.y,R.z);g.add(mk);R.mk=mk}{const L2=GB?GB.max.z-GB.min.z:l;g.hp={r:GB?new T.Vector3((GB.min.x+GB.max.x)/2,GB.min.y+(GB.max.y-GB.min.y)*.3,GB.max.z-L2*(l<.32?.2:l<.45?.3:.4)):new T.Vector3(0,-.105,-.045),l:new T.Vector3(A.grip.x,A.grip.y-.05,A.grip.z)}}if(GB&&gk.slice(0,2)=='x_'){g.hp.l.clamp(GB.min,GB.max);g.hp.r.clamp(GB.min,GB.max)}g.cust=gk.slice(0,2)=='x_';g.len=l+.3;g.sg=R;g.fl.position.set(A.muz.x,A.muz.y,A.muz.z-(a.muz>=4?(R.mz?R.mz+.04:.15):[.15,.37,.19,.2][a.muz||0]));if(!pv&&!addRig(g))addArms(g,gk,A,a,GB);return g}
-function buildVM(){if(vm)vmS.remove(vm);vm=makeGun(P.slot?SEC[L.sec]:PRI[L.pri]);{const H=vm.hip||HIP;vm.position.set(H[0],H[1],H[2])}vmS.add(vm);try{ren.compile(vmS,vmC)}catch(e){}skinFxInit(vm,P.slot?SEC[L.sec]:PRI[L.pri]);if(vm.act)vm.act('draw')}
+function buildVM(){if(vm)vmS.remove(vm);vm=makeGun(P.slot?SEC[L.sec]:PRI[L.pri]);{const H=vm.hip||HIP;vm.position.set(H[0],H[1],H[2])}vmS.add(vm);try{ren.compile(vmS,vmC)}catch(e){}try{gaWarm()}catch(e){}skinFxInit(vm,P.slot?SEC[L.sec]:PRI[L.pri]);if(vm.act)vm.act('draw')}
 /* aim down sights: slide the gun so the sight sits on the centre of the screen, then (for 3x+ optics) switch to a scope view */
 const ADSP=new T.Vector3(),ADSV=new T.Vector3(),ADSQ=new T.Quaternion(),ADSR=new T.Quaternion();
 const ADSREST=new T.Vector3();let ADSERR=0;
