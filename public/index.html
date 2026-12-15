@@ -2441,6 +2441,9 @@ const setZ=dir=>{const c=cw(),st=c<100?10:c<300?25:50;tszSet(nm,Math.max(20,Math
 btn(zw,'−',()=>setZ(-1));zw.append(zn);btn(zw,'+',()=>setZ(1));btn(zw,'Auto',()=>{tszSet(nm,0);show();mark()});show();row('Map size (widest side)',zw)}
 const tw=document.createElement('div');tw.className='tc';const bf=btn(tw,'Friendly (can\'t be hit)',()=>{TST.foe=0;pt();tstSave();mark()}),be=btn(tw,'Enemy (shoot them)',()=>{TST.foe=1;pt();tstSave();mark()});const pt=()=>{bf.classList.toggle('sel',!TST.foe);be.classList.toggle('sel',!!TST.foe)};pt();row('Bot type',tw);
 const iw=document.createElement('div');iw.className='tc';const bi=btn(iw,'',()=>{TST.inf=TST.inf?0:1;pi();tstSave()});const pi=()=>{bi.textContent=TST.inf?'On':'Off';bi.classList.toggle('sel',!!TST.inf)};pi();row('Infinite ammo',iw);
+/* GUNS: pick any gun for either slot; it is swapped in straight away with a full mag (kept for this session only, the saved loadout is not touched) */
+[['Primary gun',PRI,'pri',0],['Secondary gun',SEC,'sec',1]].forEach(([lab,arr,key,slot])=>{const gs=document.createElement('select');arr.forEach((k,i)=>{const o=document.createElement('option');o.value=i;o.textContent=WP[k].n+(CLS[k]?' · '+CLS[k]:'');gs.append(o)});gs.value=L[key];
+gs.onchange=()=>{L[key]=+gs.value;if(!P)return;P.ammo[slot]=mxA(slot);if(P.slot==slot){P.rel=0;P.cd=0;P.spray=0;try{buildVM()}catch(err){console.error('[test] gun swap',err)}}hint.textContent=WP[arr[L[key]]].n+' equipped.'};row(lab,gs)});
 const ab=document.createElement('div');ab.className='tc';
 btn(ab,'Restart test',()=>{tstSave();dirty=0;try{start(MAPS[selMap]||G.m0);lock()}catch(err){console.error(err);info.textContent='Could not start: '+err.message}},'big');
 btn(ab,'Respawn bots',()=>{bots.forEach(b=>{b.hp=100;if(!b.alive)spawnBot(b)});lock()});if(G.mo)btn(ab,'Stuck? Move me out',()=>{if(unstick())lock()});d.append(ab);
