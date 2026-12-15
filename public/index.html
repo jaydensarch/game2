@@ -595,24 +595,27 @@ MPH.list=(m.menu||[]).map(x=>x.url);(m.skins||[]).forEach(x=>SK.push(skinInfo(x)
 const ld=u=>new Promise(r=>{const t=setTimeout(()=>{ERR.push(nm+': timed out after 3 minutes');r(null)},180000),nm=decodeURIComponent(u.split('/').pop());try{if(/\.obj$/i.test(u.split('?')[0])){if(!T.OBJLoader){clearTimeout(t);ERR.push(nm+': OBJ loader not available');r(null);return}new T.OBJLoader().load(u,o=>{clearTimeout(t);o.traverse(x=>{if(x.isMesh){if(!x.geometry.attributes.normal)x.geometry.computeVertexNormals();x.material=new T.MeshLambertMaterial({color:0xb4b4b4,side:T.DoubleSide})}});r(o)},x=>say('Loading '+nm+(x.total?' '+Math.round(x.loaded/x.total*100)+'%':'')),e=>{clearTimeout(t);ERR.push(nm+': '+((e&&e.message)||'could not be read'));r(null)});return}if(!window.SGL){const g0=new T.GLTFLoader();if(T.DRACOLoader){const d=sharedDraco();d.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/');g0.setDRACOLoader(d)}if(window.MeshoptDecoder)g0.setMeshoptDecoder(window.MeshoptDecoder);window.SGL=g0}const gl=window.SGL;gl.load(u,g=>{clearTimeout(t);try{shrinkTex(g.scene,TOUCHDEV?512:1024)}catch(e){}g.scene.userData.cid=CA.push(g.animations||[])-1;try{const j=g.parser.json;g.scene.userData.gj={u:j.extensionsUsed||[],r:j.extensionsRequired||[],t:(j.textures||[]).length,i:(j.images||[]).length,m:(j.materials||[]).length,g:String((j.asset&&j.asset.generator)||'').slice(0,40)}}catch(e){}r(g.scene)},x=>say('Loading '+nm+(x.total?' '+Math.round(x.loaded/x.total*100)+'%':' '+Math.round(x.loaded/1048576)+' MB')),e=>{clearTimeout(t);ERR.push(nm+': '+((e&&e.message)||'could not be read'));r(null)})}catch(e){clearTimeout(t);ERR.push(nm+': '+e.message);r(null)}});
 const gk=Object.keys(m.guns||{});m.chars=CHAR_VARIETY?[DEFAULT_CHAR].concat(m.chars||[]):[DEFAULT_CHAR];m.maps=m.maps||[];m.skins=m.skins||[];m.optics=m.optics||[];m.attachments=m.attachments||[];BT=gk.length+m.chars.length+m.maps.length+m.optics.length+m.attachments.length;bprog();const LQ=[],LMAX=TOUCHDEV?1:6;let LA=0;const pump=()=>{while(LA<LMAX&&LQ.length){const [u,res]=LQ.shift();LA++;ld(u).then(g=>{LA--;res(g);pump()})}},ld0=u=>new Promise(res=>{LQ.push([u,res]);pump()}),ldc=u=>ld0(u).then(g=>{BD++;bprog();return g});
 const [gr,cr,mr,orr,atr]=await Promise.all([Promise.all(gk.map(k=>ldc(m.guns[k]))),Promise.all(m.chars.map(u=>ldc(u))),Promise.all(m.maps.map(x=>ldc(x.url))),Promise.all(m.optics.map(x=>ldc(x.url))),Promise.all(m.attachments.map(x=>ldc(x.url)))]);
-/* GUN MAG CLEANUP: gun models often carry extra magazines (an empty + a full copy stacked in the well, or spares lying beside the gun). Keep one mag in the gun, drop the rest, so none ride along on reload or lie on the floor. */
+/* GUN CLEANUP: gun models often carry extra magazines or loose ammo (a spare mag lying under the gun, a bullet and a casing floating beside it, an empty + full mag stacked). Anything like that that does not touch the gun is removed, and mags sitting in the same spot are cut to one. Done once when the model loads, so it works for every gun. */
 const cleanGunMags=root=>{try{
-const MG=/(^|[^a-z])(mags?|clips?)($|[^a-z])|magazine/i,NO=/catch|release|latch|well|button|spring|follower|lock|pouch|holster|loader/i,EM=/empty|dummy|spare|extra|drop|fake/i;
+const MG=/(^|[^a-z])(mags?|clips?)($|[^a-z])|magazine/i,AM=/bullet|cartridge|casing|(^|[^a-z])(case|shell|rounds?|ammo)($|[^a-z])|\d{2,3}\s?(blk|blackout|rem|win|acp|nato|spc|lr)(?![a-z])/i,NO=/catch|release|latch|well|button|spring|follower|lock|pouch|holster|loader/i,EM=/empty|dummy|spare|extra|drop|fake/i;
 root.updateMatrixWorld(true);
 const as=new T.Box3().setFromObject(root).getSize(new T.Vector3()),am=Math.max(as.x,as.y,as.z);if(!isFinite(am)||am<=0)return 0;
-const cand=[],walk=o=>{if(o!==root&&MG.test(o.name||'')&&!NO.test(o.name||'')){cand.push(o);return}o.children.forEach(walk)};walk(root);if(!cand.length)return 0;
-const inC=o=>{for(;o;o=o.parent)if(cand.includes(o))return 1;return 0},body=new T.Box3();let hasB=0;
-root.traverse(x=>{if(x.isMesh&&x.geometry&&!inC(x)){body.expandByObject(x);hasB=1}});
-let list=cand.map(o=>({o,b:new T.Box3().setFromObject(o)})).filter(c=>{if(c.b.isEmpty())return 0;const z=c.b.getSize(new T.Vector3());return Math.max(z.x,z.y,z.z)<=am*.6});
-const gone=[];
-/* 1) a mag that does not touch the gun body is a spare lying beside it */
-if(hasB){const g=body.clone().expandByScalar(am*.02);list=list.filter(c=>{if(g.intersectsBox(c.b))return 1;gone.push(c.o);return 0})}
+const bx=o=>new T.Box3().setFromObject(o),big=o=>{const z=bx(o).getSize(new T.Vector3());return Math.max(z.x,z.y,z.z)>am*.6},kind=o=>{const n=o.name||'';return NO.test(n)?0:MG.test(n)?1:AM.test(n)?2:0};
+const cand=[],walk=o=>{if(o!==root&&kind(o)&&!big(o)){cand.push(o);return}o.children.forEach(walk)};walk(root);if(!cand.length)return 0;
+const inC=o=>{for(;o;o=o.parent)if(cand.includes(o))return 1;return 0},meshes=o=>{const r=[];o.traverse(x=>{if(x.isMesh&&x.geometry)r.push(bx(x))});return r},tol=am*.004;
+const body=[];root.traverse(x=>{if(x.isMesh&&x.geometry&&!inC(x))body.push(bx(x))});if(!body.length)return 0;
+const touches=c=>meshes(c).some(a=>body.some(b=>a.intersectsBox(b.clone().expandByScalar(tol))));
+const gone=[],mags=cand.filter(o=>kind(o)==1),ammo=cand.filter(o=>kind(o)==2);
+/* 1) a mag that touches no part of the gun is a spare lying beside it */
+let keep=mags.filter(o=>{if(touches(o))return 1;gone.push(o);return 0});
 /* 2) mags sitting in the same spot are copies of each other: keep one (a full one over an "empty" one) */
-const ov=(a,b)=>['x','y','z'].every(k=>{const lo=Math.max(a.min[k],b.min[k]),hi=Math.min(a.max[k],b.max[k]),m=Math.min(a.max[k]-a.min[k],b.max[k]-b.min[k]);return hi-lo>=m*.6-am*1e-4}),vol=b=>{const z=b.getSize(new T.Vector3());return z.x*z.y*z.z},used=new Set();
-list.forEach(c=>{if(used.has(c))return;const grp=[c];used.add(c);list.forEach(d=>{if(!used.has(d)&&ov(c.b,d.b)){grp.push(d);used.add(d)}});
-grp.sort((p,q)=>(EM.test(p.o.name)?1:0)-(EM.test(q.o.name)?1:0)||vol(q.b)-vol(p.b));grp.slice(1).forEach(d=>gone.push(d.o))});
+const ov=(a,b)=>['x','y','z'].every(k=>{const lo=Math.max(a.min[k],b.min[k]),hi=Math.min(a.max[k],b.max[k]),m=Math.min(a.max[k]-a.min[k],b.max[k]-b.min[k]);return hi-lo>=m*.6-am*1e-4}),vol=b=>{const z=b.getSize(new T.Vector3());return z.x*z.y*z.z},used=new Set(),kb=keep.map(o=>({o,b:bx(o)}));
+kb.forEach(c=>{if(used.has(c))return;const g=[c];used.add(c);kb.forEach(d=>{if(!used.has(d)&&ov(c.b,d.b)){g.push(d);used.add(d)}});g.sort((p,q)=>(EM.test(p.o.name)?1:0)-(EM.test(q.o.name)?1:0)||vol(q.b)-vol(p.b));g.slice(1).forEach(d=>gone.push(d.o))});
+/* 3) loose bullets and casings that touch neither the gun nor a kept mag */
+const kept=mags.filter(o=>!gone.includes(o));kept.forEach(o=>meshes(o).forEach(b=>body.push(b)));
+ammo.forEach(o=>{if(!touches(o))gone.push(o)});
 gone.forEach(o=>{if(o.parent)o.parent.remove(o)});
-if(gone.length)console.log('[gun] removed extra magazine parts:',gone.map(o=>o.name).join(', '));
+if(gone.length)console.log('[gun] removed loose magazine/ammo parts:',gone.map(o=>o.name).join(', '));
 return gone.length}catch(e){console.warn('[gun] mag cleanup',e);return 0}};
 gr.forEach(g=>{if(g)cleanGunMags(g)});
 MD.atts=[];m.attachments.forEach((x,i)=>{if(!atr[i]){bad++;return}const c=(m.attCfg||{})[x.key]||{},t=['muz','mag','grip'].includes(c.type)?c.type:/mag/i.test(x.key)?'mag':/grip/i.test(x.key)?'grip':'muz';MD.atts.push(atr[i]);ATT[t].push([x.name,{rc:c.rc,sp:c.sp,d:c.d,vol:c.vol,m:c.m,mdl:MD.atts.length-1,sc:c.size||1,lift:c.lift||0,fwd:c.fwd||0,guns:Array.isArray(c.guns)&&c.guns.length?c.guns:null}])});
@@ -2330,7 +2333,7 @@ P.spray=Math.max(0,P.spray-dt*8);P.cd-=dt;
 if(P.rel>0){P.rel-=dt;if(P.rel<=0){P.rel=0;P.ammo[P.slot]=mxA(P.slot)}}
 if(P.fire&&P.cd<=0&&!P.rel){if(P.ammo[P.slot]>0){fire();if(!w.a)P.fire=0}else{gaClick();reload()}}
 const z=Math.max(A.z,w.zm||0),pz=!!(vm&&vm.sg&&vm.sg.lens)&&z>=1.5,tf=P.zoom?S.fov/(pz?1:z):S.fov;cam.fov+=(tf-cam.fov)*Math.min(1,dt*15);cam.updateProjectionMatrix();
-P.ads=(P.ads||0)+((P.zoom?1:0)-(P.ads||0))*Math.min(1,dt*(P.zoom?11:14));if(P.zoom&&P.ads>.995)P.ads=1;else if(!P.zoom&&P.ads<.005)P.ads=0;animVM(dt);adsVM(z,dt);gvKick(dt);if(vm&&vm.ik)vm.ik();
+P.ads=(P.ads||0)+((P.zoom?1:0)-(P.ads||0))*Math.min(1,dt*(P.zoom?11:14));if(P.zoom&&P.ads>.995)P.ads=1;else if(!P.zoom&&P.ads<.005)P.ads=0;/* hide the + crosshair while aiming down sights */$('xh').style.opacity=P.zoom?'0':'1';animVM(dt);adsVM(z,dt);gvKick(dt);if(vm&&vm.ik)vm.ik();
 cam.position.set(P.x,P.y+1.7,P.z);cam.rotation.set(P.pitch+GV.sx,P.yaw+GV.sy,GV.sz)}
 if(P.dead>0){const a=MPO.on?MPO.spec():bots.find(o=>o.ally&&o.alive);if(a)cam.position.set(a.x,(a.y||0)+1.7,a.z);else cam.position.y=.4;cam.rotation.set(0,P.yaw,0)}
 bots.forEach(b=>botTick(b,dt));if(MPO.on)MPO.tick(dt);modeTick(dt);
