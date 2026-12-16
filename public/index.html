@@ -746,7 +746,7 @@ if(sc0){const r0=Math.min(oz.x,oz.y)*k*.42,r1=W?Math.min(W.w,W.h)*.47:r0;mkLens(
 if(hs0){const rr=W?Math.min(W.w,W.h):oz.y*k*.5,hsz=Math.max(.008,Math.min(.06,so[1].st=='holo'?rr*.62:rr*.42));/* the model has no reticle of its own: draw a glowing one in the window */if(!hasRet)mkRet(so[1].st,R.x,R.y,R.z,hsz);R.holo=1}}
 if(!cs&&a.sight==1){bx(.05,.012,.11,dk,O.x,O.y+.006,O.z);bx(.05,.01,.09,mt,O.x,O.y+.017,O.z);bx(.05,.008,.09,mt,O.x,O.y+.062,O.z);bx(.008,.044,.09,mt,O.x-.026,O.y+.039,O.z);bx(.008,.044,.09,mt,O.x+.026,O.y+.039,O.z);mkRet('dot',O.x,O.y+.04,O.z-.02,.011);R.y=O.y+.04;R.z=O.z+.045}
 else if(!cs&&a.sight==2){bx(.04,.03,.15,dk,O.x,O.y+.015,O.z);cy(.027,.027,.28,mt,O.x,O.y+.062,O.z);cy(.037,.037,.05,dk,O.x,O.y+.062,O.z-.14);cy(.034,.034,.05,dk,O.x,O.y+.062,O.z+.14);cy(.025,.025,.004,gl,O.x,O.y+.062,O.z-.167);cy(.023,.023,.004,gl,O.x,O.y+.062,O.z+.167);R.y=O.y+.062;R.z=O.z+.17;mkLens(O.x,O.y+.062,O.z+.175,.024)}
-else if(!cs){const rz=O.z+len*.2,fz=Z.z+.06;bx(.05,.008,.03,dk,O.x,O.y+.002,rz);bx(.012,.03,.016,dk,O.x-.014,O.y+.019,rz);bx(.012,.03,.016,dk,O.x+.014,O.y+.019,rz);bx(.016,.012,.03,dk,O.x,O.y,fz);bx(.005,.09,.008,dk,O.x,O.y-.017,fz);R.y=O.y+.028;R.z=rz+.008}
+else if(!cs){/* Iron Sights: nothing is built any more (the gun's own sights are used); only the aim point is kept so aiming still lines up */const rz=O.z+len*.2;R.y=O.y+.028;R.z=rz+.008}
 /* ----- muzzle ----- */
 if(a.muz==1)cy(.03,.03,.26,dk,Z.x,Z.y,Z.z-.11);
 if(a.muz==2){cy(.033,.033,.07,dk,Z.x,Z.y,Z.z-.03);bx(.08,.012,.035,mt,Z.x,Z.y,Z.z-.03);bx(.012,.08,.035,mt,Z.x,Z.y,Z.z-.03)}
@@ -2667,6 +2667,7 @@ console.warn('[arms] none of these files could be loaded:',ARMS_URLS.join(', '),
 function armExtend(am,hl,hr,k,par){try{
 /* The arms model is a sleeve cut off (open) at the biceps. The arm itself is left exactly as animated (no bending, no stretching, so no texture streaks).
    Instead a plain sleeve tube, the same colour as the sleeve, is hung on each open end and runs down the arm's own line until it is below the screen. */
+/* the sleeve is open at the elbow: draw the inside of the cloth too, so the cut end can never look like a hole */try{[].concat(am.material).forEach(m=>{m.side=T.DoubleSide;m.needsUpdate=true})}catch(e){}
 const geo=am.geometry,g4=(a,i,j)=>j==0?a.getX(i):j==1?a.getY(i):j==2?a.getZ(i):a.getW(i);
 const si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,uv=geo.attributes.uv,bn=am.skeleton.bones,n=si.count,
 isL=bn.map(b=>/(^|[_.])L([_.]|$)/.test(b.name)),isR=bn.map(b=>/(^|[_.])R([_.]|$)/.test(b.name)),isH=bn.map(b=>/^(Bone_[LR]\.|Hand_)/.test(b.name));
@@ -2674,7 +2675,7 @@ const v1=new T.Vector3(),vt=new T.Vector3(),ve=new T.Vector3(),vi=new T.Vector3(
 const thin=a=>{const st=Math.max(1,Math.floor(a.length/40)),o=[];for(let q=0;q<a.length;q+=st)o.push(a[q]);return o.length?o:[0]};
 /* same material as the arms (so it is lit exactly like them), but with a flat colour instead of the texture maps */
 const tubeMat=()=>{const m=am.material.clone();m.skinning=false;m.map=null;m.normalMap=null;m.color.setRGB(1,1,1);m.roughnessMap=null;m.metalnessMap=null;m.aoMap=null;m.emissiveMap=null;m.side=T.DoubleSide;return m};
-const tubes=[0,1].map(()=>{const m=new T.Mesh(new T.CylinderGeometry(1,1,1,24,1,true),tubeMat());m.frustumCulled=false;m.matrixAutoUpdate=false;par.add(m);return m});
+const tubes=[0,1].map(()=>{const m=new T.Mesh(new T.CylinderGeometry(1,1,1,24,1,false),tubeMat());m.frustumCulled=false;m.matrixAutoUpdate=false;par.add(m);return m});
 /* a ball at each sleeve end (an elbow), so where the sleeve bends into the tube there is no open, cut-off rim showing */
 const balls=tubes.map(t=>{const m=new T.Mesh(new T.SphereGeometry(1,24,16),t.material);m.frustumCulled=false;m.matrixAutoUpdate=false;m.matrixWorld.makeScale(1e-6,1e-6,1e-6);m.renderOrder=1;par.add(m);return m});
 /* the sleeve end = vertices with no hand weight that are farthest from the hand; the "mid" band is further up the forearm and gives the direction of the arm */
@@ -2689,12 +2690,12 @@ const tx=new T.CanvasTexture(cc);tx.wrapS=tx.wrapT=T.MirroredRepeatWrapping;tx.e
 const upd=(i,cam)=>{if(!sides[0])pick();const S=sides[i],th=Math.tan(cam.fov*Math.PI/360);
 ve.set(0,0,0);const pe=S.e.map(j=>{am.boneTransform(j,vt);return vt.clone().applyMatrix4(am.matrixWorld)});pe.forEach(p=>ve.add(p));ve.multiplyScalar(1/pe.length);
 vi.set(0,0,0);S.m.forEach(j=>{am.boneTransform(j,vt);vi.add(vt.applyMatrix4(am.matrixWorld))});vi.multiplyScalar(1/S.m.length);
-let rr=0;pe.forEach(p=>rr+=p.distanceTo(ve));rr=Math.max(.02,rr/pe.length)*1.04;
+let rr=0,rm=0;pe.forEach(p=>{const dd=p.distanceTo(ve);rr+=dd;if(dd>rm)rm=dd});rr=Math.max(.02,rr/pe.length*1.04,rm*1.02);
 ax.copy(ve).sub(vi);if(ax.lengthSq()<1e-10)ax.set(0,-1,0);ax.normalize();
 /* run the tube from the open sleeve end to that arm's shoulder, a fixed spot just behind the camera and off the bottom corner (like a real upper arm).
    Before, it ran along the forearm's line until off screen, so when the hand went up (reload) the tube shot across the whole screen. */
 vz.set(ARMSH[i][0],ARMSH[i][1],ARMSH[i][2]).applyMatrix4(cam.matrixWorld);if(RLD.on)vz.applyMatrix4(RLD.M);ax.copy(vz).sub(ve);let len=ax.length();if(len<1e-4){ax.set(0,-1,0);len=.1}ax.normalize();len+=.1;
-vp.copy(ve).addScaledVector(ax,len/2-.05);qq.setFromUnitVectors(UP,ax);vs.set(rr,len+.05,rr);tubes[i].matrixWorld.compose(vp,qq,vs);vs.setScalar(rr*1.05);balls[i].matrixWorld.compose(ve,qq,vs);if(tubes[i].material.map)tubes[i].material.map.repeat.set(Math.max(2,Math.round(6.283*rr/.1)),Math.max(1,len/.1))};
+vp.copy(ve).addScaledVector(ax,len/2-.05);qq.setFromUnitVectors(UP,ax);vs.set(rr,len+.05,rr);tubes[i].matrixWorld.compose(vp,qq,vs);vs.setScalar(rr*1.06);balls[i].matrixWorld.compose(ve,qq,vs);if(tubes[i].material.map)tubes[i].material.map.repeat.set(Math.max(2,Math.round(6.283*rr/.1)),Math.max(1,len/.1))};
 tubes.forEach((t,i)=>{t.onBeforeRender=(r,sc,cam)=>upd(i,cam)});return{tubes,balls}
 }catch(e){console.warn('[arms] could not extend the sleeves',e)}return null}
 /* puts the animated arms on the gun. Returns 0 (and changes nothing) if anything about the rig is not as expected, so the old arms are used instead */
