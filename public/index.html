@@ -595,6 +595,24 @@ MPH.list=(m.menu||[]).map(x=>x.url);(m.skins||[]).forEach(x=>SK.push(skinInfo(x)
 const ld=u=>new Promise(r=>{const t=setTimeout(()=>{ERR.push(nm+': timed out after 3 minutes');r(null)},180000),nm=decodeURIComponent(u.split('/').pop());try{if(/\.obj$/i.test(u.split('?')[0])){if(!T.OBJLoader){clearTimeout(t);ERR.push(nm+': OBJ loader not available');r(null);return}new T.OBJLoader().load(u,o=>{clearTimeout(t);o.traverse(x=>{if(x.isMesh){if(!x.geometry.attributes.normal)x.geometry.computeVertexNormals();x.material=new T.MeshLambertMaterial({color:0xb4b4b4,side:T.DoubleSide})}});r(o)},x=>say('Loading '+nm+(x.total?' '+Math.round(x.loaded/x.total*100)+'%':'')),e=>{clearTimeout(t);ERR.push(nm+': '+((e&&e.message)||'could not be read'));r(null)});return}if(!window.SGL){const g0=new T.GLTFLoader();if(T.DRACOLoader){const d=sharedDraco();d.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/');g0.setDRACOLoader(d)}if(window.MeshoptDecoder)g0.setMeshoptDecoder(window.MeshoptDecoder);window.SGL=g0}const gl=window.SGL;gl.load(u,g=>{clearTimeout(t);try{shrinkTex(g.scene,TOUCHDEV?512:1024)}catch(e){}g.scene.userData.cid=CA.push(g.animations||[])-1;try{const j=g.parser.json;g.scene.userData.gj={u:j.extensionsUsed||[],r:j.extensionsRequired||[],t:(j.textures||[]).length,i:(j.images||[]).length,m:(j.materials||[]).length,g:String((j.asset&&j.asset.generator)||'').slice(0,40)}}catch(e){}r(g.scene)},x=>say('Loading '+nm+(x.total?' '+Math.round(x.loaded/x.total*100)+'%':' '+Math.round(x.loaded/1048576)+' MB')),e=>{clearTimeout(t);ERR.push(nm+': '+((e&&e.message)||'could not be read'));r(null)})}catch(e){clearTimeout(t);ERR.push(nm+': '+e.message);r(null)}});
 const gk=Object.keys(m.guns||{});m.chars=CHAR_VARIETY?[DEFAULT_CHAR].concat(m.chars||[]):[DEFAULT_CHAR];m.maps=m.maps||[];m.skins=m.skins||[];m.optics=m.optics||[];m.attachments=m.attachments||[];BT=gk.length+m.chars.length+m.maps.length+m.optics.length+m.attachments.length;bprog();const LQ=[],LMAX=TOUCHDEV?1:6;let LA=0;const pump=()=>{while(LA<LMAX&&LQ.length){const [u,res]=LQ.shift();LA++;ld(u).then(g=>{LA--;res(g);pump()})}},ld0=u=>new Promise(res=>{LQ.push([u,res]);pump()}),ldc=u=>ld0(u).then(g=>{BD++;bprog();return g});
 const [gr,cr,mr,orr,atr]=await Promise.all([Promise.all(gk.map(k=>ldc(m.guns[k]))),Promise.all(m.chars.map(u=>ldc(u))),Promise.all(m.maps.map(x=>ldc(x.url))),Promise.all(m.optics.map(x=>ldc(x.url))),Promise.all(m.attachments.map(x=>ldc(x.url)))]);
+/* RIGGED GUNS: some gun .glb files are rigged (bones). Their real size can live in the bone matrices, and the game measures and clones guns as plain meshes, so the gun came out as a tiny ball or a giant slab. Guns do not need bones here, so every skinned mesh is baked once into a normal static mesh in its current pose. */
+const bakeSkinnedGun=root=>{try{
+root.updateMatrixWorld(true);
+const list=[];root.traverse(x=>{if(x.isSkinnedMesh&&x.skeleton&&x.geometry&&x.geometry.attributes.position&&x.geometry.attributes.skinIndex&&x.geometry.attributes.skinWeight)list.push(x)});
+if(!list.length)return 0;
+const inv=new T.Matrix4().copy(root.matrixWorld).invert(),gc=(a,i,j)=>j==0?a.getX(i):j==1?a.getY(i):j==2?a.getZ(i):a.getW(i);let n=0;
+list.forEach(x=>{const g=x.geometry,pa=g.attributes.position,na=g.attributes.normal,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,bn=x.skeleton.bones,bi=x.skeleton.boneInverses;
+const M=bn.map((b,j)=>new T.Matrix4().multiplyMatrices(b.matrixWorld,bi[j])),toRoot=new T.Matrix4().multiplyMatrices(inv,x.matrixWorld).multiply(x.bindMatrixInverse),
+out=new Float32Array(pa.count*3),on=na?new Float32Array(na.count*3):null,bp=new T.Vector3(),ac=new T.Vector3(),tp=new T.Vector3(),bnn=new T.Vector3(),an=new T.Vector3();
+for(let i=0;i<pa.count;i++){bp.fromBufferAttribute(pa,i).applyMatrix4(x.bindMatrix);if(na)bnn.fromBufferAttribute(na,i).transformDirection(x.bindMatrix);let S=0;for(let j=0;j<4;j++)S+=gc(sw,i,j);ac.set(0,0,0);an.set(0,0,0);
+if(S>0)for(let j=0;j<4;j++){const w=gc(sw,i,j)/S,b=gc(si,i,j);if(w&&M[b]){ac.addScaledVector(tp.copy(bp).applyMatrix4(M[b]),w);if(na)an.addScaledVector(tp.copy(bnn).transformDirection(M[b]),w)}}
+else ac.copy(bp);
+ac.applyMatrix4(toRoot);out[i*3]=ac.x;out[i*3+1]=ac.y;out[i*3+2]=ac.z;if(on){an.transformDirection(toRoot);on[i*3]=an.x;on[i*3+1]=an.y;on[i*3+2]=an.z}}
+if(!out.every(isFinite))return;
+const ng=g.clone();ng.setAttribute('position',new T.BufferAttribute(out,3));if(on)ng.setAttribute('normal',new T.BufferAttribute(on,3));ng.deleteAttribute('skinIndex');ng.deleteAttribute('skinWeight');ng.morphAttributes={};ng.computeBoundingBox();ng.computeBoundingSphere();
+const m=new T.Mesh(ng,x.material);m.name=x.name;m.userData=x.userData;m.castShadow=x.castShadow;m.receiveShadow=x.receiveShadow;m.frustumCulled=false;
+const par=x.parent;if(par)par.remove(x);root.add(m);n++});
+root.updateMatrixWorld(true);if(n)console.log('[gun] rigged model baked to a static mesh ('+n+' skinned part'+(n>1?'s':'')+')');return n}catch(e){console.warn('[gun] bake skinned',e);return 0}};
 /* STRAY PARTS: a gun .glb sometimes carries things that are not the gun (a ball, a prop, a second display piece) far away from it. They stretch the model's size so the gun is drawn tiny or not at all (a grey ball in the loadout). Parts are grouped by touching; the biggest group is the gun; a group sitting well away from it is removed. */
 const trimStrayParts=root=>{try{
 root.updateMatrixWorld(true);const ms=[];
@@ -635,7 +653,7 @@ gone.forEach(o=>{if(o.parent)o.parent.remove(o)});
 if(gone.length)console.log('[gun] removed loose magazine/ammo parts:',gone.map(o=>o.name).join(', '));
 return gone.length}catch(e){console.warn('[gun] mag cleanup',e);return 0}};
 /* which way the gun points is guessed from its shape, and a loose bullet or mag can tip that guess: work it out BEFORE the mags and ammo are removed, so tidying never turns the gun around */
-gr.forEach(g=>{if(g){trimStrayParts(g);try{g.userData.ori=gunOrient(g).toArray()}catch(e){}cleanGunMags(g)}});
+gr.forEach(g=>{if(g){bakeSkinnedGun(g);trimStrayParts(g);try{g.userData.ori=gunOrient(g).toArray()}catch(e){}cleanGunMags(g)}});
 MD.atts=[];m.attachments.forEach((x,i)=>{if(!atr[i]){bad++;return}const c=(m.attCfg||{})[x.key]||{},t=['muz','mag','grip'].includes(c.type)?c.type:/mag/i.test(x.key)?'mag':/grip/i.test(x.key)?'grip':'muz';MD.atts.push(atr[i]);ATT[t].push([x.name,{rc:c.rc,sp:c.sp,d:c.d,vol:c.vol,m:c.m,mdl:MD.atts.length-1,sc:c.size||1,lift:c.lift||0,fwd:c.fwd||0,guns:Array.isArray(c.guns)&&c.guns.length?c.guns:null}])});
 MD.optics=[];m.optics.forEach((x,i)=>{if(!orr[i]){bad++;return}const c=(m.opticCfg||{})[x.key]||{};MD.optics.push(orr[i]);const nmk=x.name+' '+x.key,sty=/^(holo|dot|scope)$/.test(c.style)?c.style:/holo|eotech|hws|exps|xps|hhs/i.test(nmk)?'holo':/red.?dot|reddot|reflex|rmr|rds|micro|dot|aimpoint|romeo|kobra|okp|docter|sro|compm/i.test(nmk)?'dot':(c.zoom&&c.zoom<1.5?'dot':''),zo=(sty=='holo'||sty=='dot')?Math.min(c.zoom||1.4,1.4):sty=='scope'?Math.max(c.zoom||3,1.5):(c.zoom||3);ATT.sight.push([x.name,{z:zo,sp:zo>=4?.8:.9,mdl:MD.optics.length-1,sc:c.size||1,lift:c.lift||0,st:sty}])});
 const gunId=n=>{n=String(n).toLowerCase().replace(/\.[^.]+$/,'');const t=n.split(/[^a-z0-9]+/).filter(Boolean),h=re=>t.some(x=>re.test(x));return h(/^awp/)||/awp|sniper/.test(n)?'awp':h(/^mp-?9/)||/mp9/.test(n)?'mp9':h(/^(gl|glock|g18)/)||/glock/.test(n)?'gl':h(/^(de|deagle|deserteagle)$/)||/deagle|desert.?eagle/.test(n)?'de':h(/^m4/)||/m4a|m4/.test(n)?'m4':h(/^(ak|akm)/)||/ak-?47|kalash/.test(n)?'ak':''};
@@ -1759,7 +1777,7 @@ const ren=new T.WebGLRenderer({antialias:!TOUCHDEV});ren.setPixelRatio(Math.min(
 const cam=new T.PerspectiveCamera(75,innerWidth/innerHeight,.05,400);cam.rotation.order='YXZ';
 const vmS=new T.Scene(),vmC=new T.PerspectiveCamera(75,innerWidth/innerHeight,.01,10),HIP=[.2,-.17,-.34],HIPD=HIP;
 /* RELOAD LOOK: t = seconds a reload takes; the gun and arms are lifted (y), pulled to the centre (x) and towards you (z), and tipped up (p, radians) so you can watch the mag change. Tune here. */
-const RLD={t:2.9,y:.1,x:-.07,z:.05,p:.22,o:new T.Vector3()}; /* o = how far the reload has lifted the gun this frame; both shoulders are moved by it so the arms go with the gun */
+const RLD={t:2.9,y:.09,x:-.05,z:0,p:.12,M:new T.Matrix4(),M0:new T.Matrix4(),on:0}; /* M = the exact move (lift + tilt) the reload gives the gun this frame; both shoulders get the same move, so the arms keep their shape and only travel with the gun */
 vmS.add(new T.HemisphereLight(0xffffff,0x444444,1.1));{const d=new T.DirectionalLight(0xffffff,.8);d.position.set(.4,1,.6);vmS.add(d)}
 const SCP=document.createElement('div');SCP.style.cssText='position:fixed;inset:0;pointer-events:none;display:none;z-index:1;background:radial-gradient(circle at 50% 50%,transparent 0,transparent 31vmin,rgba(0,0,0,.93) 31.4vmin)';
 SCP.innerHTML='<div style="position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,.85)"></div><div style="position:absolute;top:0;bottom:0;left:50%;width:1px;background:rgba(0,0,0,.85)"></div>';document.body.appendChild(SCP);
@@ -1967,7 +1985,7 @@ if(GFX.flash){const s=gvTake(GV.fs),u=s.userData;s.position.copy(st);u.l=.06;s.m
 gaOther(ax,ay,az,gk);
 if(GFX.sfx&&S.vol){const C=cam.position,t=Math.max(0,Math.min(L,GV.n1.copy(C).sub(o).dot(d))),q=GV.n1.copy(o).addScaledVector(d,t),dd=q.distanceTo(C);if(dd<5&&t>3){const side=GV.v1.copy(q).sub(C),pan=(side.x*Math.cos(P.yaw)-side.z*Math.sin(P.yaw))/(Math.hypot(side.x,side.z)||1);gaWhiz(dd,pan)}}}catch(e){if(!GV.err++)console.warn('[gun fx]',e)}}
 /* kick: gun slides back and tips up, then settles like a spring (called every frame while the view gun is posed) */
-function rldVM(){try{RLD.o.set(0,0,0);if(!vm||!(P.rel>0))return;const t=Math.max(0,Math.min(1,1-P.rel/RLD.t)),sm=x=>x*x*(3-2*x),w=t<.15?sm(t/.15):t>.85?sm((1-t)/.15):1,k=w*(1-(P.ads||0));vm.position.x+=RLD.x*k;vm.position.y+=RLD.y*k;vm.position.z+=RLD.z*k;RLD.o.set(RLD.x*k,RLD.y*k,RLD.z*k);vm.rotateX(RLD.p*k)}catch(e){}}
+function rldVM(){try{RLD.on=0;if(!vm||!(P.rel>0))return;const t=Math.max(0,Math.min(1,1-P.rel/RLD.t)),sm=x=>x*x*(3-2*x),w=t<.15?sm(t/.15):t>.85?sm((1-t)/.15):1,k=w*(1-(P.ads||0));if(k<1e-4)return;vm.updateMatrix();RLD.M0.copy(vm.matrix);vm.position.x+=RLD.x*k;vm.position.y+=RLD.y*k;vm.position.z+=RLD.z*k;vm.rotateX(RLD.p*k);vm.updateMatrix();RLD.M.copy(vm.matrix).multiply(RLD.M0.invert());RLD.on=1}catch(e){RLD.on=0}}
 function gvKick(dt){try{gvKick0(dt)}catch(e){if(!GV.err++)console.warn('[gun fx]',e)}}
 function gvKick0(dt){if(!vm)return;const w=26,z=.78,st=(x,v)=>{v+=(-w*w*x-2*z*w*v)*dt;return[x+v*dt,v]};
 [GV.kz,GV.kzv]=st(GV.kz,GV.kzv);[GV.kr,GV.krv]=st(GV.kr,GV.krv);[GV.kx,GV.kxv]=st(GV.kx,GV.kxv);[GV.kq,GV.kqv]=st(GV.kq,GV.kqv);
@@ -2675,7 +2693,7 @@ let rr=0;pe.forEach(p=>rr+=p.distanceTo(ve));rr=Math.max(.02,rr/pe.length)*1.04;
 ax.copy(ve).sub(vi);if(ax.lengthSq()<1e-10)ax.set(0,-1,0);ax.normalize();
 /* run the tube from the open sleeve end to that arm's shoulder, a fixed spot just behind the camera and off the bottom corner (like a real upper arm).
    Before, it ran along the forearm's line until off screen, so when the hand went up (reload) the tube shot across the whole screen. */
-vz.set(ARMSH[i][0],ARMSH[i][1],ARMSH[i][2]).add(RLD.o).applyMatrix4(cam.matrixWorld);ax.copy(vz).sub(ve);let len=ax.length();if(len<1e-4){ax.set(0,-1,0);len=.1}ax.normalize();len+=.1;
+vz.set(ARMSH[i][0],ARMSH[i][1],ARMSH[i][2]).applyMatrix4(cam.matrixWorld);if(RLD.on)vz.applyMatrix4(RLD.M);ax.copy(vz).sub(ve);let len=ax.length();if(len<1e-4){ax.set(0,-1,0);len=.1}ax.normalize();len+=.1;
 vp.copy(ve).addScaledVector(ax,len/2-.05);qq.setFromUnitVectors(UP,ax);vs.set(rr,len+.05,rr);tubes[i].matrixWorld.compose(vp,qq,vs);vs.setScalar(rr*1.05);balls[i].matrixWorld.compose(ve,qq,vs);if(tubes[i].material.map)tubes[i].material.map.repeat.set(Math.max(2,Math.round(6.283*rr/.1)),Math.max(1,len/.1))};
 tubes.forEach((t,i)=>{t.onBeforeRender=(r,sc,cam)=>upd(i,cam)});return{tubes,balls}
 }catch(e){console.warn('[arms] could not extend the sleeves',e)}return null}
@@ -2765,7 +2783,7 @@ UV[i*2]=acc/circ*nu;UV[i*2+1]=0;UV[(n+1+i)*2]=acc/circ*nu;UV[(n+1+i)*2+1]=len/.1
 xg.attributes.position.needsUpdate=true;xg.attributes.normal.needsUpdate=true;xg.attributes.uv.needsUpdate=true};
 console.log('[arms] upper arm grown from the sleeve edge ('+n+' points)')}}}catch(e){rx=null;console.warn('[arms] sleeve-edge upper arm not built, using the tube',e)}
 g.ik=()=>{try{if(!g.visible)return;vmC.updateMatrixWorld();g.updateMatrixWorld(true);
-S.set(ARMSH[0][0],ARMSH[0][1],ARMSH[0][2]).add(RLD.o).applyMatrix4(vmC.matrixWorld);Hd.getWorldPosition(H);
+S.set(ARMSH[0][0],ARMSH[0][1],ARMSH[0][2]).applyMatrix4(vmC.matrixWorld);if(RLD.on)S.applyMatrix4(RLD.M);Hd.getWorldPosition(H);
 const d=H.distanceTo(S);if(!(d>1e-4))return;dr.copy(H).sub(S).divideScalar(d);
 let l1=Math.max(L1,d-L2+.004);if(d<Math.abs(l1-L2))l1=L2+d-.004;
 const a=(l1*l1-L2*L2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-a*a));
