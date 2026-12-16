@@ -13,6 +13,7 @@ export async function GET(){
     for(const x of m.maps)if(cfg[x.key]){try{x.cfg=await (await fetch(cfg[x.key])).json()}catch(e){}}
     for(const [k,f] of [['optics','opticCfg'],['attachments','attCfg'],['skins','skinGuns'],['guns','gunCfg']]){try{const c=await cfgGet('config/'+k+'.json');if(c)m[f]=c}catch(e){}}
     try{const s=await cfgGet('config/store.json');if(s)m.store=s}catch(e){}
+    try{const ac=await cfgGet('config/access.json');if(ac&&Array.isArray(ac.special))m.special=ac.special}catch(e){}
   }catch(e){m.error=e.message}
   return Response.json(m,{headers:{'Cache-Control':'no-store'}});
 }
