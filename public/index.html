@@ -2171,7 +2171,7 @@ if(b.mw){const t=mv?Math.abs(Math.sin(b.ph))*.07:0;b.mw.position.y+=(t-b.mw.posi
 if(b.gun)b.gun.position.y=(b.ik?1.3:1.15)+(mv?Math.abs(Math.sin(b.ph))*.02:0);botHold(b)}
 function spawnBot(b){const m=G.m,c=(b.ally||G.mode==3)?m.t:G.mode==1?[0,0]:G.mode?m.host:G.sites[b.si],r=G.mode==3?Math.max(7,Math.min(24,bots.length*1.2)):b.ally?7:G.mode==1?28:G.mode?9:6;let p;
 for(let i=0;i<30;i++){p=rnd(c,r);if(bots.every(o=>o===b||!o.alive||Math.hypot(o.x-p[0],o.z-p[1])>3.5)&&(b.ally||G.mode!=1||Math.hypot(p[0]-P.x,p[1]-P.z)>18))break}
-b.x=p[0];b.z=p[1];b.y=G.mo?spot(b.x,b.z).y:0;b.ty=b.y;b.hp=100;b.alive=1;b.g.position.set(b.x,b.y,b.z);scene.add(b.g)}
+b.x=p[0];b.z=p[1];b.y=G.mo?spot(b.x,b.z).y:0;b.ty=b.y;b.hp=b.dmx=dbgBhp();b.alive=1;b.g.position.set(b.x,b.y,b.z);scene.add(b.g)}
 /* ---------- custom-map ground / wall / spawn helpers ---------- */
 const GR=new T.Raycaster(),DN=new T.Vector3(0,-1,0),UPV=new T.Vector3(0,1,0);let MM=[],GM=[],SPC=new Map(),OSC=new Map(),MTOP=0,MMAT=[];
 const wny=h=>h.face?h.face.normal.clone().transformDirection(h.object.matrixWorld).y:1;
@@ -2310,7 +2310,7 @@ const SP0=MO?rnd(m.t,3):m.t,SY=MO?spot(SP0[0],SP0[1]).y:0;P={x:SP0[0],z:SP0[1],y
 buildVM();bots=[];if(G.mode==4){}else if(G.mode==3)for(let i=0;i<tstBots();i++)bots.push(mkBot(TST.foe?0:1,1));else for(let i=0;i<S.bots+Math.max(1,S.bots-1);i++)bots.push(mkBot(i>=S.bots));bots.forEach((b,i)=>b.si=i%2);bots.forEach(spawnBot);try{if(G.mode==3){let nd=1e9;bots.forEach(b=>nd=Math.min(nd,Math.hypot(b.x-P.x,b.z-P.z)));console.log('[char] test range: '+bots.length+' bots, nearest '+nd.toFixed(1)+' m away, '+bots.filter(b=>b.mw).length+' with mannequin body')}}catch(e){}$('hud').style.display='block'}
 function sw(s){if(P.slot==s)return;P.slot=s;P.rel=0;buildVM()}
 function reload(){if(!P.rel&&P.ammo[P.slot]<mxA(P.slot)){P.rel=RLD.t;if(vm&&vm.act)vm.act('reload');gaReload()}}
-function hurt(b,d,byP=1){if(byP&&d>0){b.pd=(b.pd||0)+d;b.pdt=Date.now()}if(b.net){MPO.hit(b,d);d=0}b.hp-=d;b.vs.forEach(o=>{const m=o.material;if(m.emissive&&!m.fl){m.fl=1;m.emissive.set(0x990000);setTimeout(()=>{m.emissive.set(0);m.fl=0},90)}});if(b.hp<=0&&b.alive){b.alive=0;scene.remove(b.g);if(byP){P.kills++;ACC.ev('k')}else if(!b.ally&&(b.pd||0)>=25&&Date.now()-(b.pdt||0)<10000)ACC.ev('a');b.pd=0;if(b.ally)G.them++;else G.us++;b.rt=3;beep(300,.2,.4)}}
+function hurt(b,d,byP=1){if(DBG.q)dbgLog(b,d);if(byP&&d>0&&dbgOn('onehit'))d=1e6;if(byP&&dbgOn('immortal')&&b.hp-d<1)d=Math.max(0,b.hp-1);if(byP&&d>0){b.pd=(b.pd||0)+d;b.pdt=Date.now()}if(b.net){MPO.hit(b,d);d=0}b.hp-=d;b.vs.forEach(o=>{const m=o.material;if(m.emissive&&!m.fl){m.fl=1;m.emissive.set(0x990000);setTimeout(()=>{m.emissive.set(0);m.fl=0},90)}});if(b.hp<=0&&b.alive){b.alive=0;scene.remove(b.g);if(byP){P.kills++;ACC.ev('k')}else if(!b.ally&&(b.pd||0)>=25&&Date.now()-(b.pdt||0)<10000)ACC.ev('a');b.pd=0;if(b.ally)G.them++;else G.us++;b.rt=3;beep(300,.2,.4)}}
 function fire(){const w=cur(),A=att();if(vm&&vm.act)vm.act('shoot');rumble(.2,.5,70);P.cd=w.r/1000;P.ammo[P.slot]--;cam.updateMatrixWorld();
 const sp=w.sp*A.sp*(P.zoom?.5:1)*(P.moving?2:1)+P.spray*.002;P.spray=Math.min(P.spray+1,12);
 const np=w.pl>1?Math.min(30,w.pl|0):1,tg=walls.concat(bots.filter(b=>!b.ally&&b.alive).concat(MPO.on?MPO.foes():[]).flatMap(b=>b.ms)),fo=np>1?(w.fo||35):150;let h=null,ray0=null,hb=0,hh=0;
@@ -2318,7 +2318,7 @@ const np=w.pl>1?Math.min(30,w.pl|0):1,tg=walls.concat(bots.filter(b=>!b.ally&&b.
 for(let pi=0;pi<np;pi++){rc.setFromCamera(new T.Vector2((Math.random()-.5)*sp*2.6,(Math.random()-.5)*sp*2.6),cam);const q=rc.intersectObjects(tg)[0];
 if(!pi){h=q;ray0=rc.ray.clone();if(MPO.on)MPO.shot(rc.ray,q?q.distance:80)}
 if(q&&q.object.userData.sw&&walls.indexOf(q.object)>=0){const s=q.object.userData.sw;s.hp-=w.d*A.d;if(s.hp<=0){scene.remove(q.object);walls.splice(walls.indexOf(q.object),1);boxes.splice(boxes.indexOf(s.box),1);beep(80,.3,.6)}}
-if(q&&q.object.userData.bot){hurt(q.object.userData.bot,w.d*A.d*(q.object.userData.head?(np>1?1.5:4):q.object.userData.leg?.75:1)*(1-Math.min(np>1?.85:.4,q.distance/fo)));hb=1;if(q.object.userData.head)hh=1}}
+if(q&&q.object.userData.bot){DBG.q=q;hurt(q.object.userData.bot,w.d*A.d*(q.object.userData.head?(np>1?1.5:4):q.object.userData.leg?.75:1)*(1-Math.min(np>1?.85:.4,q.distance/fo)));hb=1;if(q.object.userData.head)hh=1}}
 if(hb){$('hm').style.opacity=1;setTimeout(()=>$('hm').style.opacity=0,80);gaTick(!!hh)}
 P.pitch+=w.rc*A.rc*(1+P.spray*.1);P.yaw+=(Math.random()-.5)*w.rc*.6;gvShot(w,A,P.slot?SEC[L.sec]:PRI[L.pri],h,ray0);bots.forEach(o=>{if(!o.ally&&o.alive&&Math.hypot(o.x-P.x,o.z-P.z)<(A.vol<1?12:38)){o.goal=[P.x,P.z];o.gt=4}})}
 function tracer(ax,az,bx,by,bz,ay,gk){gvOther(ax,ay==null?1.4:ay,az,bx,by,bz,gk)}
@@ -2382,7 +2382,7 @@ cam.position.set(P.x,P.y+1.7,P.z);cam.rotation.set(P.pitch+GV.sx,P.yaw+GV.sy,GV.
 if(P.dead>0){const a=MPO.on?MPO.spec():bots.find(o=>o.ally&&o.alive);if(a)cam.position.set(a.x,(a.y||0)+1.7,a.z);else cam.position.y=.4;cam.rotation.set(0,P.yaw,0)}
 bots.forEach(b=>botTick(b,dt));if(MPO.on)MPO.tick(dt);modeTick(dt);
 if(G.mode==3){P.hp=100;if(TST.inf){P.ammo[0]=mxA(0);P.ammo[1]=mxA(1)}}if(P.hp<=0&&!(P.dead>0)&&!G.over){if(MPO.on){MPO.die();P.dead=MPO.rt}else{G.them++;ACC.ev('d');P.dead=G.mode==1?2:1e9}P.hp=0;P.fire=0}
-$('hp').textContent='❤ '+Math.max(0,P.hp|0);$('am').textContent=P.rel?'Reloading…':`${cur().n}  ${P.ammo[P.slot]} / ${mxA(P.slot)}`;$('inf').textContent=G.inf;$('pr').textContent=P.dead>0?'You died — respawning…':G.pr}
+$('hp').textContent='❤ '+Math.max(0,P.hp|0);$('am').textContent=P.rel?'Reloading…':`${cur().n}  ${P.ammo[P.slot]} / ${mxA(P.slot)}`;$('inf').textContent=G.inf;$('pr').textContent=P.dead>0?'You died — respawning…':G.pr;try{dbgTick(dt)}catch(e){if(!DBG.er++)console.warn('[debug]',e)}}
 (function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);pollGP(dt);if((running||MPO.on)&&P&&!G.over){try{tick(dt)}catch(err){if(!window.__tkErr){window.__tkErr=1;console.error('[tick] error (game kept running):',err)}}}try{gvUpd(dt)}catch(e){if(!GV.err++)console.warn('[gun fx]',e)}TC.sync&&TC.sync(!!(running&&P&&!G.over&&touchOn()));if(scene){ren.autoClear=false;if(SCOPE.on&&running&&vm&&vm.sg&&vm.sg.lens){try{scopePass()}catch(e){SCOPE.on=false;console.warn('scope',e)}}ren.clear();ren.render(scene,cam);if(vm&&vm.visible){vmC.fov=S.fov;vmC.aspect=cam.aspect;vmC.updateProjectionMatrix();ren.clearDepth();ren.render(vmS,vmC)}if(!running||!P||(G&&G.over))SCP.style.display='none'}})();
 /* ---------- input ---------- */
 const dn=a=>KB[a].some(c=>c&&keys[c])||!!TK[a],has=(a,c)=>!!c&&KB[a].includes(c);
@@ -2442,6 +2442,58 @@ const applyRes=()=>{const r=touchOn()?[.5,.75,1][S.rqi==null?1:S.rqi]:1;if(ren.g
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement)go();else{clr();if(G&&!G.over&&running){running=false;show('ps')}}});
 document.addEventListener('pointerlockerror',()=>{if(G&&!G.over)go()});
 
+/* ====== DEBUG MENU (inside the Test menu, Test Mode only) ======
+   Locked with a password, and each feature has its own on/off switch. Both are set in the admin panel > Debug tab.
+   The password is checked on the server (/api/cfg name:'debug', check:...). */
+const DBG=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('szdbgf'))||{}}catch(e){}return{ok:0,feat:{},f:o,bhp:+o.bhp>0?Math.min(10000,Math.round(+o.bhp)):100,q:null,logs:[],open:0,auto:0,er:0,fr:0,t0:performance.now(),tu:0,fps:0}})();
+const DBG_FEATS=[['hitboxes','Show hitboxes','Wireframe boxes on every bot: red = head, yellow = legs, green = body.'],['bothp','Bot health bars','Health bar and number above each bot.'],['dmglog','Damage log','Lists every hit: body part, damage, distance and health left.'],['stats','Stats overlay','FPS, your position, your gun, and what you are aiming at.'],['onehit','One-hit kills','Every hit kills a bot.'],['immortal','Immortal bots','Bots stop at 1 health and never die.'],['bothpset','Bot health tools','Set bot health, heal all bots, kill all bots.']];
+const dbgSave=()=>{try{localStorage.setItem('szdbgf',JSON.stringify(Object.assign({},DBG.f,{bhp:DBG.bhp})))}catch(e){}};
+const dbgA=()=>!!(DBG.ok&&typeof G!=='undefined'&&G&&G.mode===3&&!(typeof MPO!=='undefined'&&MPO.on));
+const dbgOn=k=>dbgA()&&!!DBG.feat[k]&&!!DBG.f[k];
+const dbgBhp=()=>dbgA()&&DBG.feat.bothpset?DBG.bhp:100;
+async function dbgCheck(code){const r=await fetch('/api/cfg',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'debug',check:code})}),d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||('Server error '+r.status));DBG.ok=1;DBG.feat=d.features||{};try{sessionStorage.setItem('szdbgp',code)}catch(e){}return d}
+function dbgLog(b,d){const q=DBG.q;DBG.q=null;if(!q||!dbgOn('dmglog'))return;const u=q.object.userData;DBG.logs.push({t:performance.now(),s:(u.head?'HEAD':u.leg?'LEG ':'BODY')+'  -'+Math.round(d)+'   '+q.distance.toFixed(1)+' m   hp '+Math.max(0,Math.ceil(b.hp-d))+'/'+(b.dmx||100)});if(DBG.logs.length>6)DBG.logs.shift()}
+/* per-bot helpers: hitbox wireframes + health bar sprite. Added / removed to match the switches, every frame. */
+function dbgBot(b){const H=dbgOn('hitboxes'),B=dbgOn('bothp');
+if(H&&!b.dbH){b.dbH=[];b.ms.forEach(o=>{const l=new T.LineSegments(new T.EdgesGeometry(o.geometry),new T.LineBasicMaterial({color:o.userData.head?0xff3030:o.userData.leg?0xffd040:0x30ff60,depthTest:false,transparent:true}));l.renderOrder=999;o.add(l);b.dbH.push([o,l])})}
+else if(!H&&b.dbH){b.dbH.forEach(([o,l])=>{o.remove(l);l.geometry.dispose();l.material.dispose()});b.dbH=null}
+if(B){if(!b.dbB){const c=document.createElement('canvas');c.width=128;c.height=24;const tx=new T.CanvasTexture(c),sp=new T.Sprite(new T.SpriteMaterial({map:tx,transparent:true,fog:false}));sp.scale.set(.9,.17,1);sp.position.y=b.ally?2.45:2.15;b.g.add(sp);b.dbB={c,tx,sp,v:-1,m:-1}}
+const k=b.dbB,hp=Math.max(0,Math.ceil(b.hp)),mx=b.dmx||100;if(k.v!==hp||k.m!==mx){k.v=hp;k.m=mx;const x=k.c.getContext('2d');x.clearRect(0,0,128,24);x.fillStyle='rgba(0,0,0,.65)';x.fillRect(0,0,128,24);const f=Math.max(0,Math.min(1,hp/mx));x.fillStyle=f>.5?'#3c3':f>.25?'#ec3':'#e33';x.fillRect(2,2,124*f,20);x.fillStyle='#fff';x.font='bold 16px sans-serif';x.textAlign='center';x.fillText(hp+' / '+mx,64,18);k.tx.needsUpdate=true}}
+else if(b.dbB){b.g.remove(b.dbB.sp);b.dbB.tx.dispose();b.dbB.sp.material.dispose();b.dbB=null}}
+/* stats overlay + damage log (top left) */
+let dbgEl=null;const dbgRc=new T.Raycaster();
+function dbgOv(f){const S1=dbgOn('stats'),L1=dbgOn('dmglog');
+if(!S1&&!L1){if(dbgEl){dbgEl.remove();dbgEl=null}return}
+if(!dbgEl){dbgEl=document.createElement('div');dbgEl.style.cssText='position:fixed;left:10px;top:46px;z-index:3;pointer-events:none;font:12px/1.4 monospace;color:#9fe8a8;text-shadow:0 0 3px #000,0 0 3px #000;white-space:pre';dbgEl.innerHTML='<div class="ds"></div><div class="dl" style="color:#ffd9a0;margin-top:6px"></div>';document.body.append(dbgEl)}
+const now=performance.now();if(!f)DBG.fr++;if(now-DBG.t0>=500){DBG.fps=DBG.fr*1000/(now-DBG.t0);DBG.fr=0;DBG.t0=now}
+if(!f&&now-DBG.tu<100)return;DBG.tu=now;
+const ds=dbgEl.firstChild,dl=dbgEl.lastChild;
+if(S1&&P&&cam){let aim='nothing';try{dbgRc.setFromCamera(new T.Vector2(0,0),cam);const q=dbgRc.intersectObjects(walls.concat(bots.filter(b=>b.alive).flatMap(b=>b.ms)))[0];if(q){const u=q.object.userData,b=u.bot;aim=b?'BOT '+(u.head?'head':u.leg?'legs':'body')+' · hp '+Math.max(0,Math.ceil(b.hp))+'/'+(b.dmx||100)+(b.ally?' · friendly (can\'t be hit)':'')+' · '+q.distance.toFixed(1)+' m':'wall · '+q.distance.toFixed(1)+' m'}}catch(e){}
+const w=cur(),A=att(),al=bots.filter(b=>b.alive).length,dg=180/Math.PI;
+ds.textContent='FPS '+Math.round(DBG.fps)+'  ('+(DBG.fps?(1000/DBG.fps).toFixed(1):'-')+' ms)\npos  x '+P.x.toFixed(2)+'  y '+(P.y||0).toFixed(2)+'  z '+P.z.toFixed(2)+'\nyaw '+(((P.yaw*dg)%360+360)%360).toFixed(0)+'°  pitch '+(P.pitch*dg).toFixed(0)+'°\nbots '+al+' alive / '+bots.length+'\ngun  '+w.n+'  dmg '+Math.round(w.d*A.d)+'\naim  '+aim}else ds.textContent='';
+if(L1){const t=now-8000;DBG.logs=DBG.logs.filter(x=>x.t>t);dl.textContent=DBG.logs.map(x=>x.s).join('\n')}else dl.textContent=''}
+function dbgTick(dt,f){if(typeof bots!=='undefined'&&bots)bots.forEach(dbgBot);dbgOv(f)}
+const dbgSync=()=>{try{dbgTick(0,1)}catch(e){console.warn('[debug]',e)}};
+/* the part you see in the Test menu */
+function dbgSection(d){const w=document.createElement('div');w.style.cssText='display:grid;gap:8px;border-top:1px solid #3a444c;padding-top:8px';d.append(w);
+const mk=(c,t)=>{const e=document.createElement('div');e.className=c;if(t)e.textContent=t;return e};
+const draw=()=>{w.innerHTML='';const hd=mk('tr'),hl=document.createElement('span');hl.textContent='Debug menu';const hc=mk('tc');hd.append(hl,hc);w.append(hd);
+if(!DBG.ok){btn(hc,'Unlock',()=>{DBG.open=!DBG.open;draw()});
+if(DBG.open){const pr=mk('tr'),inp=document.createElement('input');inp.type='password';inp.placeholder='Debug password';inp.autocomplete='off';inp.style.cssText='flex:1;min-width:140px;background:#11161a;color:var(--t);border:1px solid #3a444c;border-radius:3px;padding:8px;font:inherit';const msg=document.createElement('small');msg.className='ti';
+const go=async()=>{const c=inp.value.trim();if(!c)return;msg.textContent='Checking…';try{await dbgCheck(c);DBG.open=1;dbgSync();draw()}catch(e){msg.textContent=e.message}};
+inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go()};const ub=document.createElement('button');ub.textContent='Unlock';ub.onclick=go;pr.append(inp,ub);w.append(pr,msg);setTimeout(()=>inp.focus(),0)}return}
+btn(hc,DBG.open?'Hide':'Show',()=>{DBG.open=!DBG.open;draw()});btn(hc,'Lock',()=>{DBG.ok=0;DBG.feat={};DBG.open=0;try{sessionStorage.removeItem('szdbgp')}catch(e){}dbgSync();draw()});
+if(!DBG.open)return;
+const on=DBG_FEATS.filter(x=>DBG.feat[x[0]]);
+if(!on.length){const m=mk('ti','No debug features are switched on. The admin can turn them on in the admin panel > Debug.');m.className='ti';w.append(m);return}
+on.forEach(([k,lab,tip])=>{if(k==='bothpset')return;const r=mk('tr'),l=document.createElement('span');l.textContent=lab;l.title=tip;const c=mk('tc'),b=btn(c,'',()=>{DBG.f[k]=DBG.f[k]?0:1;dbgSave();pt();dbgSync()}),pt=()=>{b.textContent=DBG.f[k]?'On':'Off';b.classList.toggle('sel',!!DBG.f[k])};pt();r.append(l,c);w.append(r)});
+if(DBG.feat.bothpset){const r=mk('tr'),l=document.createElement('span');l.textContent='Bot health';l.title='Health each bot gets. Changing it heals all bots to the new value.';const sel=document.createElement('select');[1,10,25,50,100,200,500,1000,5000,10000].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;sel.append(o)});if(![...sel.options].some(o=>+o.value===DBG.bhp)){const o=document.createElement('option');o.value=DBG.bhp;o.textContent=DBG.bhp;sel.append(o)}sel.value=DBG.bhp;
+sel.onchange=()=>{DBG.bhp=+sel.value;dbgSave();if(dbgA())bots.forEach(b=>{if(b.alive){b.hp=b.dmx=DBG.bhp}});dbgSync()};r.append(l,sel);w.append(r);
+const ar=mk('tc');ar.style.justifyContent='flex-start';btn(ar,'Heal bots',()=>{if(dbgA())bots.forEach(b=>{if(b.alive)b.hp=b.dmx=DBG.bhp});dbgSync()});btn(ar,'Kill all bots',()=>{if(dbgA())bots.forEach(b=>{if(b.alive)hurt(b,1e9,0)});dbgSync()});w.append(ar)}
+const note=mk('ti','Debug tools only work in Test Mode. Friendly bots can\'t be hit, so use Enemy bots to test shooting.');w.append(note)};
+draw();
+if(!DBG.ok&&!DBG.auto){DBG.auto=1;let c='';try{c=sessionStorage.getItem('szdbgp')||''}catch(e){}if(c)dbgCheck(c).then(()=>{dbgSync();draw()}).catch(()=>{try{sessionStorage.removeItem('szdbgp')}catch(e){}})}}
+
 /* ====== TEST MENU: shown in the pause menu (Esc / pause button), ONLY in Test Mode ======
    Map, number of bots and bot type start a fresh test when you press "Restart test". Infinite ammo and "Respawn bots" work straight away. */
 function testPanel(){const ps=$('ps');if(!ps)return;const old=ps.querySelector('.tst');if(old)old.remove();
@@ -2465,8 +2517,8 @@ const iw=document.createElement('div');iw.className='tc';const bi=btn(iw,'',()=>
 gs.onchange=()=>{L[key]=+gs.value;if(!P)return;P.ammo[slot]=mxA(slot);if(P.slot==slot){P.rel=0;P.cd=0;P.spray=0;try{buildVM()}catch(err){console.error('[test] gun swap',err)}}hint.textContent=WP[arr[L[key]]].n+' equipped.'};row(lab,gs)});
 const ab=document.createElement('div');ab.className='tc';
 btn(ab,'Restart test',()=>{tstSave();dirty=0;try{start(MAPS[selMap]||G.m0);lock()}catch(err){console.error(err);info.textContent='Could not start: '+err.message}},'big');
-btn(ab,'Respawn bots',()=>{bots.forEach(b=>{b.hp=100;if(!b.alive)spawnBot(b)});lock()});if(G.mo)btn(ab,'Stuck? Move me out',()=>{if(unstick())lock()});d.append(ab);
-showInfo();d.append(hint,info);ps.insertBefore(d,ps.children[1]||null);if(!ps._tstR){ps._tstR=1;ps.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&/^Resume/.test(b.textContent)&&ps._tstD&&ps._tstD()){e.stopImmediatePropagation();e.preventDefault()}},true)}ps._tstD=()=>{if(!dirty)return false;dirty=0;try{start(MAPS[selMap]||G.m0);lock();return true}catch(err){console.error(err);return false}}}
+btn(ab,'Respawn bots',()=>{bots.forEach(b=>{b.hp=b.dmx=dbgBhp();if(!b.alive)spawnBot(b)});lock()});if(G.mo)btn(ab,'Stuck? Move me out',()=>{if(unstick())lock()});d.append(ab);
+showInfo();d.append(hint,info);dbgSection(d);ps.insertBefore(d,ps.children[1]||null);if(!ps._tstR){ps._tstR=1;ps.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&/^Resume/.test(b.textContent)&&ps._tstD&&ps._tstD()){e.stopImmediatePropagation();e.preventDefault()}},true)}ps._tstD=()=>{if(!dirty)return false;dirty=0;try{start(MAPS[selMap]||G.m0);lock();return true}catch(err){console.error(err);return false}}}
 /* ====================== TOUCH CONTROLS ====================== */
 (function(){
 const css=document.createElement('style');css.textContent=`
