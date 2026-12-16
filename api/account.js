@@ -29,7 +29,7 @@ async function assignId(a){
   for(let i=0;i<20;i++){const id=newId();if(await idGet(id))continue;try{await idPut(id,{name:a.name,key:key(a.name)})}catch(e){continue}a.id=id;return true}
   throw new Error('Could not create a player ID, try again');
 }
-const pub=a=>{const L=lvl(a.xp);return{id:a.id||'',name:a.name,level:L.level,max:!!L.max,xpInto:L.into,xpNext:L.next,xp:a.xp,kills:a.kills,deaths:a.deaths,assists:a.assists,wins:a.wins,losses:a.losses,matches:a.wins+a.losses,created:a.created,coins:a.coins||0,owned:a.owned||[],equip:a.equip||{}}};
+const pub=(a,ac)=>{const L=lvl(a.xp),au=((ac&&ac.users)||{})[a.id],gn=au&&Array.isArray(au.guns)?au.guns.filter(x=>typeof x==='string').slice(0,200):[];return{guns:gn,id:a.id||'',name:a.name,level:L.level,max:!!L.max,xpInto:L.into,xpNext:L.next,xp:a.xp,kills:a.kills,deaths:a.deaths,assists:a.assists,wins:a.wins,losses:a.losses,matches:a.wins+a.losses,created:a.created,coins:a.coins||0,owned:a.owned||[],equip:a.equip||{}}};
 const bad=(m,s=400)=>Response.json({error:m},{status:s});
 const key=n=>String(n).toLowerCase();
 const clamp=(v,m)=>Math.max(0,Math.min(m,Math.floor(+v)||0));
@@ -40,6 +40,7 @@ export async function POST(request){
   if(!SECRET)return bad('Server has no secret to sign logins with. Set ADMIN_PASSWORD (or SESSION_SECRET) on Vercel and redeploy.',503);
   try{
     await ensure();
+    const AC=(await cfgGet('config/access.json'))||{};/* special-gun access list (admin > Gun access) */
     if(b.a==='register'){
       const name=String(b.name||'').trim(),pw=String(b.password||'');
       if(!/^[A-Za-z0-9_]{3,14}$/.test(name))return bad('Username must be 3-14 letters, numbers or _');
@@ -49,7 +50,7 @@ export async function POST(request){
       const a={id:'',name,salt,hash,xp:0,kills:0,deaths:0,assists:0,wins:0,losses:0,coins:0,owned:[],equip:{},created:Date.now()};
       await assignId(a);
       await accPut(key(name),a);
-      return Response.json({token:mkTok(key(name)),profile:pub(a)});
+      return Response.json({token:mkTok(key(name)),profile:pub(a,AC)});
     }
     if(b.a==='login'){
       const a=await accGet(key(String(b.name||'').trim()));
@@ -58,7 +59,7 @@ export async function POST(request){
       if(h.length!==g.length||!timingSafeEqual(h,g))return bad('Wrong username or password',401);
       if(a.banned)return bad('This account is banned'+(a.banned.reason?': '+a.banned.reason:''),403);
       if(await assignId(a))await accPut(key(a.name),a);
-      return Response.json({token:mkTok(key(a.name)),profile:pub(a)});
+      return Response.json({token:mkTok(key(a.name)),profile:pub(a,AC)});
     }
     const u=chkTok(b.token);
     if(!u)return bad('Session expired, please log in again',401);
@@ -66,7 +67,7 @@ export async function POST(request){
     if(!a)return bad('Account not found',401);
     if(a.banned)return bad('This account is banned'+(a.banned.reason?': '+a.banned.reason:''),403);
     if(await assignId(a))await accPut(u,a);
-    if(b.a==='me')return Response.json({profile:pub(a)});
+    if(b.a==='me')return Response.json({profile:pub(a,AC)});
     if(b.a==='lookup'){
       // find a player by ID (for friends / invites / etc. later). Only public info is returned, never hashes.
       const id=String(b.id||'').trim().toUpperCase();if(!/^[A-Z0-9]{8}$/.test(id))return bad('That is not a valid player ID');
@@ -80,7 +81,7 @@ export async function POST(request){
       a.xp+=k*XP.kill+as*XP.assist+w*XP.win;
       a.coins=(a.coins||0)+k*COIN.kill+as*COIN.assist+w*COIN.win+l*COIN.loss;
       await accPut(u,a);
-      return Response.json({profile:pub(a)});
+      return Response.json({profile:pub(a,AC)});
     }
     if(b.a==='buy'){
       // price is read on the server, never trusted from the browser
@@ -94,7 +95,7 @@ export async function POST(request){
       if(a.coins<price)return bad('Not enough credits',402);
       a.coins-=price;a.owned.push(id);
       await accPut(u,a);
-      return Response.json({profile:pub(a)});
+      return Response.json({profile:pub(a,AC)});
     }
     if(b.a==='equip'){
       // what the character wears: one outfit, up to 4 accessories (comma separated), one body skin plus several garments in the body list (comma separated, max 6), one free colour tint. Items must be owned (or free).
@@ -108,7 +109,7 @@ export async function POST(request){
       if(miss.length)return bad('You do not own the '+miss.join(' and the ')+'. Buy it in the Store first.',403);
       a.equip={outfit:oo,acc:cc,tint:t.toLowerCase(),body:bb};
       await accPut(u,a);
-      return Response.json({profile:pub(a)});
+      return Response.json({profile:pub(a,AC)});
     }
     return bad('Unknown action');
   }catch(e){return bad(e.message,500)}
