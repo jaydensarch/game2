@@ -19,6 +19,17 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--a)}
 .tst{background:var(--p);border:1px solid #3a444c;border-radius:3px;padding:12px 16px;display:grid;gap:8px;width:min(480px,92vw);text-align:left}.tst h3{margin:0;color:var(--a);font-size:16px;letter-spacing:1px}.tst .tr{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.tst .tc{display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:flex-end}.tst .tc b{min-width:34px;text-align:center;color:var(--t)}.tst select{background:#11161a;color:var(--t);border:1px solid #3a444c;border-radius:3px;padding:8px;font:inherit;max-width:60vw}.tst .ti{color:var(--m);font-size:12px;line-height:1.4;word-break:break-word}.tst .big{font-size:15px;padding:9px 16px}
 /* the pause menu is taller in Test Mode: centre it when there is room, scroll it (from the top) when there is not */
 #ps{justify-content:flex-start}#ps>:first-child{margin-top:auto}#ps>:last-child{margin-bottom:auto}
+
+/* pause menu: gray sidebar on the left like the main menu, game stays visible (dimmed) on the right */
+#ps{--a:#d9dde1;--p:#34373b;--pw:clamp(280px,30vw,420px);--pl:clamp(16px,2.6vw,38px);align-items:flex-start;text-align:left;gap:6px;padding:26px 0 26px var(--pl);font-family:"Bahnschrift","Segoe UI","Roboto Condensed","Arial Narrow",system-ui,sans-serif;background:linear-gradient(90deg,rgba(38,40,43,.97) 0,rgba(46,49,52,.95) var(--pw),transparent var(--pw)),rgba(0,0,0,.28)}
+#ps::before{content:"";position:fixed;left:var(--pw);top:0;bottom:0;width:1px;background:rgba(255,255,255,.12);pointer-events:none}
+#ps>*{width:calc(var(--pw) - var(--pl) - 24px);box-sizing:border-box;flex:none}
+#ps>h2{font-size:clamp(34px,4.2vw,54px);line-height:.92;letter-spacing:.05em;text-transform:uppercase;color:#fff;font-weight:800;margin:0 0 clamp(14px,3vh,28px)}
+#ps>button{position:relative;display:block;margin:0;text-align:left;border:0;border-left:3px solid transparent;border-radius:0;background:transparent;color:#d0d3d6;padding:clamp(10px,1.8vh,15px) 22px;font-size:clamp(16px,1.7vw,22px);font-weight:700;letter-spacing:.2em;text-transform:uppercase;transition:transform .25s cubic-bezier(.2,.8,.2,1),padding .25s cubic-bezier(.2,.8,.2,1),color .2s,border-color .2s,background .2s}
+#ps>button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:rgba(255,255,255,.09)}
+#ps>button:hover,#ps>button:focus-visible{transform:translateX(14px);padding-left:30px;color:#fff;border-left-color:#d9dde1;background:linear-gradient(90deg,rgba(255,255,255,.14),rgba(255,255,255,0) 90%);outline:0}
+#ps>button.big{background:rgba(255,255,255,.1);border-left-color:#d9dde1;color:#fff;filter:none}
+#ps>.tst{margin-top:clamp(14px,3vh,26px)}
 #hud{position:fixed;inset:0;pointer-events:none;display:none;z-index:2}
 #hud>div{position:absolute;text-shadow:0 0 4px #000;font-weight:700}
 #xh{left:50%;top:50%;transform:translate(-50%,-50%);color:#7CFC8A;font-size:24px}
@@ -2327,7 +2338,7 @@ function goalFor(b){const m=G.m;let c,r;
 if(b.ally){if(G.mode==0&&G.pl){c=G.sites[G.ps];r=6}else if(Math.random()<.5){c=[P.x,P.z];r=7}else{c=G.mode==0?G.sites[Math.random()<.5?0:1]:G.mode==2?m.host:[0,0];r=G.mode==1?26:12}}
 else if(G.mode==0){c=G.pl?G.sites[G.ps]:G.sites[b.si];r=G.pl?3:12}else if(G.mode==2){c=G.tk?[P.x,P.z]:m.host;r=G.tk?5:10}else if(Math.random()<.5){c=[P.x,P.z];r=10}else{c=[0,0];r=26}
 return rnd(c,r)}
-function botTick(b,dt){if(!b.alive){if(G.mode==1&&b.rt>0){b.rt-=dt;if(b.rt<=0)spawnBot(b)}return}b.mvd=0;botTick2(b,dt);animBot(b,dt,b.mvd)}
+function botTick(b,dt){if(!b.alive){if((G.mode==1||G.mode==3)&&b.rt>0){b.rt-=dt;if(b.rt<=0)spawnBot(b)}return}b.mvd=0;botTick2(b,dt);animBot(b,dt,b.mvd)}
 function botTick2(b,dt){if(G.mode==3){if(b.fy===undefined)b.fy=Math.random()*6.28;b.g.rotation.y=b.fy;return}
 if(G.pb>0||G.rt>0)return;const dif=[.6,1,1.5][S.diff];
 if((b.lt-=dt)<=0){b.lt=TOUCHDEV?.5:.25;const foes=b.ally?bots.filter(o=>!o.ally&&o.alive):bots.filter(o=>o.ally&&o.alive).concat(P.dead>0?[]:[P]);let best=0,bd=55;
@@ -2497,7 +2508,7 @@ if(!DBG.ok&&!DBG.auto){DBG.auto=1;let c='';try{c=sessionStorage.getItem('szdbgp'
 /* ====== TEST MENU: shown in the pause menu (Esc / pause button), ONLY in Test Mode ======
    Map, number of bots and bot type start a fresh test when you press "Restart test". Infinite ammo and "Respawn bots" work straight away. */
 function testPanel(){const ps=$('ps');if(!ps)return;const old=ps.querySelector('.tst');if(old)old.remove();
-if(G&&!G.over&&G.mode!==3){const root=MD['map'+MAPS.indexOf(G.m0)];if(root){const c=document.createElement('div');c.className='tst';c.innerHTML='<h3>Map file</h3>';const t=document.createElement('small');t.className='ti';t.textContent=(LASTMAP&&LASTMAP.size?'Size '+LASTMAP.size+'. ':'')+(root.userData.mi||'');c.append(t);if(G.mo&&!(typeof MPO!=='undefined'&&MPO.on)){const sb=document.createElement('div');sb.className='tc';btn(sb,'Stuck? Move me out',()=>{if(unstick())lock()});c.append(sb)}ps.insertBefore(c,ps.children[1]||null)}return}
+if(G&&!G.over&&G.mode!==3){const root=MD['map'+MAPS.indexOf(G.m0)];if(root){const c=document.createElement('div');c.className='tst';c.innerHTML='<h3>Map file</h3>';const t=document.createElement('small');t.className='ti';t.textContent=(LASTMAP&&LASTMAP.size?'Size '+LASTMAP.size+'. ':'')+(root.userData.mi||'');c.append(t);if(G.mo&&!(typeof MPO!=='undefined'&&MPO.on)){const sb=document.createElement('div');sb.className='tc';btn(sb,'Stuck? Move me out',()=>{if(unstick())lock()});c.append(sb)}ps.append(c)}return}
 if(!G||G.mode!==3||G.over||(typeof MPO!=='undefined'&&MPO.on))return;
 const d=document.createElement('div');d.className='tst';d.innerHTML='<h3>Test settings</h3>';
 const cur0=Math.max(0,MAPS.indexOf(G.m0));let selMap=cur0;
@@ -2518,7 +2529,7 @@ gs.onchange=()=>{L[key]=+gs.value;if(!P)return;P.ammo[slot]=mxA(slot);if(P.slot=
 const ab=document.createElement('div');ab.className='tc';
 btn(ab,'Restart test',()=>{tstSave();dirty=0;try{start(MAPS[selMap]||G.m0);lock()}catch(err){console.error(err);info.textContent='Could not start: '+err.message}},'big');
 btn(ab,'Respawn bots',()=>{bots.forEach(b=>{b.hp=b.dmx=dbgBhp();if(!b.alive)spawnBot(b)});lock()});if(G.mo)btn(ab,'Stuck? Move me out',()=>{if(unstick())lock()});d.append(ab);
-showInfo();d.append(hint,info);dbgSection(d);ps.insertBefore(d,ps.children[1]||null);if(!ps._tstR){ps._tstR=1;ps.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&/^Resume/.test(b.textContent)&&ps._tstD&&ps._tstD()){e.stopImmediatePropagation();e.preventDefault()}},true)}ps._tstD=()=>{if(!dirty)return false;dirty=0;try{start(MAPS[selMap]||G.m0);lock();return true}catch(err){console.error(err);return false}}}
+showInfo();d.append(hint,info);dbgSection(d);ps.append(d);if(!ps._tstR){ps._tstR=1;ps.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&/^Resume/.test(b.textContent)&&ps._tstD&&ps._tstD()){e.stopImmediatePropagation();e.preventDefault()}},true)}ps._tstD=()=>{if(!dirty)return false;dirty=0;try{start(MAPS[selMap]||G.m0);lock();return true}catch(err){console.error(err);return false}}}
 /* ====================== TOUCH CONTROLS ====================== */
 (function(){
 const css=document.createElement('style');css.textContent=`
