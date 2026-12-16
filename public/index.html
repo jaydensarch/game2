@@ -477,9 +477,9 @@ add('debug on | '+location.origin+' | touch: '+((navigator.maxTouchPoints||0)>0)
 window.addEventListener('error',e=>add('X '+e.message));window.addEventListener('unhandledrejection',e=>add('X '+((e.reason&&e.reason.message)||e.reason)))}catch(e){}})();
 
 const $=i=>document.getElementById(i),T=THREE;
-var TK={},TC={mx:0,mz:0},MPO={on:0};const TOUCHDEV=(navigator.maxTouchPoints>0||'ontouchstart' in window)&&matchMedia('(pointer:coarse)').matches;const touchOn=()=>S.tc==1||(!S.tc&&TOUCHDEV);
+var TK={},TC={mx:0,mz:0},MPO={on:0};const TOUCHDEV=(navigator.maxTouchPoints>0||'ontouchstart' in window)&&matchMedia('(pointer:coarse)').matches;/* LITE = low-memory devices (Xbox, PlayStation, smart TVs) or add ?lite=1 to the address: models load one at a time, animated arms off, no anti-aliasing, lower resolution */const LITE=/Xbox|PlayStation|Nintendo|SMART-?TV|Tizen|Web0S|WebOS/i.test(navigator.userAgent)||/[?&]lite\b/.test(location.search);const touchOn=()=>S.tc==1||(!S.tc&&TOUCHDEV);
 const WP={ak:{n:'AK-47',d:30,r:100,m:30,a:1,sp:.02,rc:.012,l:.6},m4:{n:'M4A4',d:26,r:85,m:30,a:1,sp:.015,rc:.009,l:.56},awp:{n:'AWP',d:115,r:1300,m:5,a:0,sp:.002,rc:.04,zm:3,l:.9},mp9:{n:'MP9',d:17,r:65,m:30,a:1,sp:.03,rc:.006,l:.4},gl:{n:'Glock-18',d:20,r:140,m:20,a:0,sp:.02,rc:.01,l:.28},de:{n:'Desert Eagle',d:55,r:400,m:7,a:0,sp:.012,rc:.03,l:.34}};
-const PRI=['ak','m4','awp','mp9'],SEC=['gl','de'],MODES=['Siege Bomb','Team Deathmatch','Hostage Rescue','Test Mode'];
+const PRI=['ak','m4','awp','mp9'],SEC=['gl','de'],MODES=['Siege Bomb','Team Deathmatch','Hostage Rescue','Test Mode'];const PRI0=[],SEC0=[];let SPEC=new Set(),GSIG='';/* all guns / special (admin-restricted) guns; PRI and SEC hold only what this player may use */
 const SK=[['Default','#666'],['Crimson','#c0392b'],['Gold','#d4a017'],['Neon','#00e5c0'],['Forest','#3f6b2f'],['Ice','#7ec8e3'],['Purple Haze','#8e44ad']];
 const ATT={sight:[['Iron Sights',{z:1.3}],['Red Dot',{z:1.7,sp:.9}],['4x Scope',{z:3.5,sp:.8}]],muz:[['No Muzzle',{}],['Suppressor',{rc:.85,d:.92,vol:.3}],['Compensator',{rc:.55}],['Flash Hider',{sp:.85}]],mag:[['Standard Mag',{}],['Extended Mag',{m:1.5}]],grip:[['No Grip',{}],['Vertical Grip',{sp:.8}],['Angled Grip',{rc:.8,sp:.92}]]};
 const MAPS=[
@@ -526,7 +526,7 @@ pn.onclick=e=>e.stopPropagation();
 document.addEventListener('click',()=>pn.classList.remove('on'));
 document.addEventListener('keydown',e=>{if(e.key=='Escape')pn.classList.remove('on')});
 /* the square only appears on the menu-style screens (not over gameplay or the loadout editor) */
-A.vis=0;A.setVis=id=>{A.vis=['main','pm','rd','ps','ov'].includes(id)?1:0;if(!A.vis)pn.classList.remove('on');render()};
+A.vis=0;A.setVis=id=>{try{gunSync()}catch(e){}A.vis=['main','pm','rd','ps','ov'].includes(id)?1:0;if(!A.vis)pn.classList.remove('on');render()};
 /* popups */
 const pop=(t,c)=>{const e=document.createElement('div');if(c)e.className=c;e.textContent=t;const h=$('xpp');h.append(e);while(h.children.length>4)h.firstChild.remove();setTimeout(()=>e.remove(),1700)};
 /* ---- events from the game ---- */
@@ -595,7 +595,7 @@ const parseGlb=(buf,key)=>new Promise(r=>{if(!T.GLTFLoader)return r(0);try{new T
 const refresh=()=>document.querySelectorAll('[data-s]').forEach(x=>x.textContent=MD[x.dataset.s]?'Loaded':'Empty');
 let SAYT=0;const say=t=>{LAST=t;const n=Date.now();if(n-SAYT<250)return;SAYT=n;const e=$('bmsg');if(e&&!MR)e.textContent=t};
 let BT=0,BD=0;const bprog=()=>{const e=$('bbar'),p=Math.max(4,Math.min(100,BT?BD/BT*100:8)),t=$('bpct');if(e)e.style.width=p+'%';if(t)t.textContent=Math.round(p)+'%'};
-function bootEnd(force){const b=$('boot'),er=$('berr');if(!b)return;if(!force&&ERR.length){er.innerHTML='<b>Some files could not be loaded:</b><br>'+ERR.slice(0,6).map(x=>x.replace(/</g,'&lt;')).join('<br>');const c=document.createElement('button');c.textContent='Continue';c.onclick=()=>bootEnd(true);er.append(c);$('bmsg').textContent='Finished with errors';return}const e=$('bbar'),t=$('bpct');if(e)e.style.width='100%';if(t)t.textContent='100%';setTimeout(()=>{b.classList.add('off');setTimeout(()=>b.remove(),700)},300)}
+function bootEnd(force){const b=$('boot'),er=$('berr');if(!b)return;if(!force&&ERR.length){er.innerHTML='<b>Some files could not be loaded:</b><br>'+ERR.slice(0,12).map(x=>String(x).replace(/</g,'&lt;')).join('<br>')+'<br><small style="opacity:.7">WebAssembly '+(typeof WebAssembly!=='undefined'?'yes':'NO')+' | WebGL2 '+(window.WebGL2RenderingContext?'yes':'no')+' | memory '+(navigator.deviceMemory||'?')+' GB | '+navigator.userAgent.replace(/</g,'')+'</small><br>';const c=document.createElement('button');c.textContent='Continue';c.onclick=()=>bootEnd(true);er.append(c);$('bmsg').textContent='Finished with errors';return}const e=$('bbar'),t=$('bpct');if(e)e.style.width='100%';if(t)t.textContent='100%';setTimeout(()=>{b.classList.add('off');setTimeout(()=>b.remove(),700)},300)}
 /* built-in default character for every player and bot. Set CHAR_VARIETY=true to also mix in characters uploaded in the admin page */
 const DEFAULT_CHAR='/characters/default.glb?v=1',CHAR_VARIETY=false;
 async function loadModels(){let bad=0;try{if(!T.GLTFLoader){ST='err';ERR.push('Model loader failed to load (blocked by the network?)');return}
@@ -603,8 +603,8 @@ const ac=new AbortController(),to=setTimeout(()=>ac.abort(),20000);say('Contacti
 const m=await (await fetch('/api/manifest',{signal:ac.signal})).json();clearTimeout(to);SKG=m.skinGuns||{};STORE.out=m.outfits||[];STORE.acc=m.accessories||[];STORE.bod=m.bodies||[];STORE.cfg=m.store||{};/* MEMORY: menu photos used to be "pre-warmed" by keeping a decoded <img> of every photo alive for the whole session;
    the menu shows them as CSS backgrounds anyway (which decodes its own copy), so the copies were pure waste. */
 MPH.list=(m.menu||[]).map(x=>x.url);(m.skins||[]).forEach(x=>SK.push(skinInfo(x)));menus();
-const ld=u=>new Promise(r=>{const t=setTimeout(()=>{ERR.push(nm+': timed out after 3 minutes');r(null)},180000),nm=decodeURIComponent(u.split('/').pop());try{if(/\.obj$/i.test(u.split('?')[0])){if(!T.OBJLoader){clearTimeout(t);ERR.push(nm+': OBJ loader not available');r(null);return}new T.OBJLoader().load(u,o=>{clearTimeout(t);o.traverse(x=>{if(x.isMesh){if(!x.geometry.attributes.normal)x.geometry.computeVertexNormals();x.material=new T.MeshLambertMaterial({color:0xb4b4b4,side:T.DoubleSide})}});r(o)},x=>say('Loading '+nm+(x.total?' '+Math.round(x.loaded/x.total*100)+'%':'')),e=>{clearTimeout(t);ERR.push(nm+': '+((e&&e.message)||'could not be read'));r(null)});return}if(!window.SGL){const g0=new T.GLTFLoader();if(T.DRACOLoader){const d=sharedDraco();d.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/');g0.setDRACOLoader(d)}if(window.MeshoptDecoder)g0.setMeshoptDecoder(window.MeshoptDecoder);window.SGL=g0}const gl=window.SGL;gl.load(u,g=>{clearTimeout(t);try{shrinkTex(g.scene,TOUCHDEV?512:1024)}catch(e){}g.scene.userData.cid=CA.push(g.animations||[])-1;try{const j=g.parser.json;g.scene.userData.gj={u:j.extensionsUsed||[],r:j.extensionsRequired||[],t:(j.textures||[]).length,i:(j.images||[]).length,m:(j.materials||[]).length,g:String((j.asset&&j.asset.generator)||'').slice(0,40)}}catch(e){}r(g.scene)},x=>say('Loading '+nm+(x.total?' '+Math.round(x.loaded/x.total*100)+'%':' '+Math.round(x.loaded/1048576)+' MB')),e=>{clearTimeout(t);ERR.push(nm+': '+((e&&e.message)||'could not be read'));r(null)})}catch(e){clearTimeout(t);ERR.push(nm+': '+e.message);r(null)}});
-const gk=Object.keys(m.guns||{});m.chars=CHAR_VARIETY?[DEFAULT_CHAR].concat(m.chars||[]):[DEFAULT_CHAR];m.maps=m.maps||[];m.skins=m.skins||[];m.optics=m.optics||[];m.attachments=m.attachments||[];BT=gk.length+m.chars.length+m.maps.length+m.optics.length+m.attachments.length;bprog();const LQ=[],LMAX=TOUCHDEV?1:6;let LA=0;const pump=()=>{while(LA<LMAX&&LQ.length){const [u,res]=LQ.shift();LA++;ld(u).then(g=>{LA--;res(g);pump()})}},ld0=u=>new Promise(res=>{LQ.push([u,res]);pump()}),ldc=u=>ld0(u).then(g=>{BD++;bprog();return g});
+const ld=(u,tr)=>new Promise(r=>{const t=setTimeout(()=>{ERR.push(nm+': timed out after 3 minutes');r(null)},180000),nm=decodeURIComponent(u.split('/').pop());try{if(/\.obj$/i.test(u.split('?')[0])){if(!T.OBJLoader){clearTimeout(t);ERR.push(nm+': OBJ loader not available');r(null);return}new T.OBJLoader().load(u,o=>{clearTimeout(t);o.traverse(x=>{if(x.isMesh){if(!x.geometry.attributes.normal)x.geometry.computeVertexNormals();x.material=new T.MeshLambertMaterial({color:0xb4b4b4,side:T.DoubleSide})}});r(o)},x=>say('Loading '+nm+(x.total?' '+Math.round(x.loaded/x.total*100)+'%':'')),e=>{clearTimeout(t);ERR.push(nm+': '+((e&&e.message)||'could not be read'));r(null)});return}if(!window.SGL){const g0=new T.GLTFLoader();if(T.DRACOLoader){const d=sharedDraco();d.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/gltf/');g0.setDRACOLoader(d)}if(window.MeshoptDecoder)g0.setMeshoptDecoder(window.MeshoptDecoder);window.SGL=g0}const gl=window.SGL;gl.load(u,g=>{clearTimeout(t);try{shrinkTex(g.scene,TOUCHDEV?512:1024)}catch(e){}g.scene.userData.cid=CA.push(g.animations||[])-1;try{const j=g.parser.json;g.scene.userData.gj={u:j.extensionsUsed||[],r:j.extensionsRequired||[],t:(j.textures||[]).length,i:(j.images||[]).length,m:(j.materials||[]).length,g:String((j.asset&&j.asset.generator)||'').slice(0,40)}}catch(e){}r(g.scene)},x=>say('Loading '+nm+(x.total?' '+Math.round(x.loaded/x.total*100)+'%':' '+Math.round(x.loaded/1048576)+' MB')),e=>{clearTimeout(t);if(!tr){console.warn('[load] retrying '+nm,e);say('Retrying '+nm+'…');setTimeout(()=>ld(u,1).then(r),1500);return}ERR.push(nm+': '+((e&&(e.message||e.type))||'could not be read'));r(null)})}catch(e){clearTimeout(t);ERR.push(nm+': '+e.message);r(null)}});
+const gk=Object.keys(m.guns||{});m.chars=CHAR_VARIETY?[DEFAULT_CHAR].concat(m.chars||[]):[DEFAULT_CHAR];m.maps=m.maps||[];m.skins=m.skins||[];m.optics=m.optics||[];m.attachments=m.attachments||[];BT=gk.length+m.chars.length+m.maps.length+m.optics.length+m.attachments.length;bprog();const LQ=[],LMAX=(TOUCHDEV||LITE)?1:6;let LA=0;const pump=()=>{while(LA<LMAX&&LQ.length){const [u,res]=LQ.shift();LA++;ld(u).then(g=>{LA--;res(g);pump()})}},ld0=u=>new Promise(res=>{LQ.push([u,res]);pump()}),ldc=u=>ld0(u).then(g=>{BD++;bprog();return g});
 const [gr,cr,mr,orr,atr]=await Promise.all([Promise.all(gk.map(k=>ldc(m.guns[k]))),Promise.all(m.chars.map(u=>ldc(u))),Promise.all(m.maps.map(x=>ldc(x.url))),Promise.all(m.optics.map(x=>ldc(x.url))),Promise.all(m.attachments.map(x=>ldc(x.url)))]);
 /* RIGGED GUNS: some gun .glb files are rigged (bones). Their real size can live in the bone matrices, and the game measures and clones guns as plain meshes, so the gun came out as a tiny ball or a giant slab. Guns do not need bones here, so every skinned mesh is baked once into a normal static mesh in its current pose. */
 const bakeSkinnedGun=root=>{try{
@@ -683,6 +683,7 @@ const gv={},cust=[];gk.forEach((k,i)=>{const gc=(m.gunCfg||{})[k]||{},id=gc.asNe
 const BIN=['ak','m4','awp','mp9','gl','de'];BIN.forEach(id=>applyGunOverride(id,(m.gunCfg||{})[id]||{}));
 /* any other gun that was uploaded becomes a gun of its own (stats come from its class unless set in admin > Guns) */
 cust.sort((a,b)=>a[0]<b[0]?-1:1).forEach(([cid,k,gc,i])=>{const cl=GPRE[gc.cls]?gc.cls:gcls(k),p=GPRE[cl],has=v=>v!==undefined&&v!==null&&v!==''&&isFinite(+v),w={n:String(gc.n||k.replace(/[-_]+/g,' ')).trim().slice(0,24)||cid,d:has(gc.d)?+gc.d:p.d,r:has(gc.rpm)&&+gc.rpm>0?60000/+gc.rpm:p.r,m:has(gc.m)?Math.max(1,Math.round(+gc.m)):p.m,a:gc.a===undefined||gc.a===null?p.a:(gc.a?1:0),sp:has(gc.sp)?+gc.sp:p.sp,rc:has(gc.rc)?+gc.rc:p.rc,l:has(gc.l)&&+gc.l>0?+gc.l:p.l},zm=has(gc.zm)?(+gc.zm>1?+gc.zm:0):(p.zm||0);if(zm)w.zm=zm;if(cl=='shotgun'){w.pl=has(gc.pl)?Math.max(1,Math.min(30,Math.round(+gc.pl))):p.pl;w.fo=has(gc.fo)&&+gc.fo>0?+gc.fo:p.fo}WP[cid]=w;CLS[cid]=GCL[cl];MD[cid]=gr[i];const sl=gc.slot=='sec'||gc.slot=='pri'?gc.slot:(cl=='pistol'?'sec':'pri'),ar=sl=='sec'?SEC:PRI;if(!ar.includes(cid))ar.push(cid)});
+PRI0.length=0;PRI0.push(...PRI);SEC0.length=0;SEC0.push(...SEC);SPEC=new Set(Array.isArray(m.special)?m.special:[]);{const g=(typeof ACC!=='undefined'&&ACC.base&&ACC.base.guns)||[],ok=k=>!SPEC.has(k)||g.includes(k),a=PRI.filter(ok),b=SEC.filter(ok);PRI.length=0;PRI.push(...a);SEC.length=0;SEC.push(...b);GSIG=[...SPEC].join()+'|'+g.join()}
 if(WANTG.p&&PRI.includes(WANTG.p))L.pri=PRI.indexOf(WANTG.p);if(WANTG.s&&SEC.includes(WANTG.s))L.sec=SEC.indexOf(WANTG.s);if(!(L.pri>=0&&L.pri<PRI.length))L.pri=0;if(!(L.sec>=0&&L.sec<SEC.length))L.sec=0;GREG=1;SLOTS.splice(0,SLOTS.length,...PRI.concat(SEC).map(k=>[k,WP[k].n+' (gun)']),['char','Character'],...MAPS.map((mm,i)=>['map'+i,mm.n+' (map)']));
 MD.chars=[];cr.forEach(g=>{if(g)MD.chars.push(g);else bad++});
 const ms=[];m.maps.forEach((x,i)=>{if(mr[i])ms.push([x,mr[i]]);else bad++});
@@ -803,7 +804,7 @@ function sl(el,lab,k,mn,mx,st){const d=document.createElement('div');d.className
 /* ---------- loadout screen ---------- */
 const CLS={ak:'Assault Rifle',m4:'Assault Rifle',awp:'Sniper Rifle',mp9:'Submachine Gun',gl:'Pistol',de:'Pistol'};
 const LD={slot:0,tab:0},PV={};
-function pvInit(){if(PV.ren)return;const r=new T.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
+function pvInit(){if(PV.ren)return;const r=new T.WebGLRenderer({antialias:!LITE,alpha:true});r.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
 const sc=new T.Scene(),c=new T.PerspectiveCamera(32,1,.05,50);c.position.set(0,.15,2.6);c.lookAt(0,0,0);
 sc.add(new T.HemisphereLight(0xffffff,0x445566,1));const d=new T.DirectionalLight(0xffffff,.9);d.position.set(2,3,3);sc.add(d);const d2=new T.DirectionalLight(0x88aaff,.4);d2.position.set(-3,1,-2);sc.add(d2);
 const spin=new T.Group();sc.add(spin);Object.assign(PV,{ren:r,scene:sc,cam:c,spin,el:r.domElement,ry:0,t:0,drag:0});
@@ -1601,7 +1602,7 @@ String(a||'').split(',').filter(Boolean).slice(0,4).forEach(k=>{const ac=STORE.a
 String(bd||'').split(',').filter(Boolean).slice(0,6).forEach(k=>{const gb=STORE.bod.find(x=>x.key==k);if(gb&&isGarmentBody(gb))loadAcc(gb).then(r=>{if(r&&b.mw&&mw.parent)attachAcc(b,mw,r,rfC('b:',gb.key),'b:'+gb.key)})})}catch(e){console.warn('[char] look',e)}}
 /* Character preview: its own little renderer, drag to rotate */
 const CHV={};
-function chInit(){if(CHV.ren)return;const r=new T.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
+function chInit(){if(CHV.ren)return;const r=new T.WebGLRenderer({antialias:!LITE,alpha:true});r.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
 const sc=new T.Scene(),c=new T.PerspectiveCamera(30,1,.1,60);c.position.set(0,1.05,4.9);c.lookAt(0,.95,0);
 sc.add(new T.HemisphereLight(0xffffff,0x777777,1.15));const d=new T.DirectionalLight(0xffffff,1.1);d.position.set(2,3,4);sc.add(d);const d2=new T.DirectionalLight(0xffffff,.45);d2.position.set(-3,1.5,-2);sc.add(d2);
 const spin=new T.Group();sc.add(spin);Object.assign(CHV,{ren:r,scene:sc,cam:c,spin,el:r.domElement,ry:-.5,drag:0,last:performance.now(),b:null});
@@ -1636,7 +1637,7 @@ const otSet=(d,u)=>{const i=d.querySelector('i');if(i&&u){i.style.backgroundImag
 function otTile(d,key){key=key||'';d.dataset.ot=key;if(OTH[key])otSet(d,OTH[key]);else if(!(key in OTH)&&!OTQ.includes(key)){OTQ.push(key);otPump()}}
 async function otPump(){if(OTBUSY)return;OTBUSY=1;try{while(OTQ.length){const key=OTQ[0];let u='';try{u=await otRender(key)||''}catch(e){console.warn('[char] outfit picture',e)}OTH[key]=u;OTQ.shift();if(u)document.querySelectorAll('[data-ot]').forEach(d=>{if(d.dataset.ot===key)otSet(d,u)})}}finally{OTBUSY=0;if(!OTQ.length&&OTR){try{OTR.r.dispose();OTR.r.forceContextLoss()}catch(e){}OTR=null}}}
 function otRender(key){return new Promise(res=>{try{
-if(!OTR){const r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}),sc=new T.Scene(),c=new T.PerspectiveCamera(30,.78,.1,60);r.setSize(200,256,false);c.position.set(0,1.05,4.9);c.lookAt(0,.95,0);sc.add(new T.HemisphereLight(0xffffff,0x777777,1.15));const d=new T.DirectionalLight(0xffffff,1.1);d.position.set(2,3,4);sc.add(d);const d2=new T.DirectionalLight(0xffffff,.45);d2.position.set(-3,1.5,-2);sc.add(d2);OTR={r,sc,c}}
+if(!OTR){const r=new T.WebGLRenderer({antialias:!LITE,alpha:true,preserveDrawingBuffer:true}),sc=new T.Scene(),c=new T.PerspectiveCamera(30,.78,.1,60);r.setSize(200,256,false);c.position.set(0,1.05,4.9);c.lookAt(0,.95,0);sc.add(new T.HemisphereLight(0xffffff,0x777777,1.15));const d=new T.DirectionalLight(0xffffff,1.1);d.position.set(2,3,4);sc.add(d);const d2=new T.DirectionalLight(0xffffff,.45);d2.position.set(-3,1.5,-2);sc.add(d2);OTR={r,sc,c}}
 const gk=PRI[L.pri];let b=null;MPO.mkl=(key||'')+'|||';MPO.mkg=MD[gk]?gk:undefined;try{b=mkBot(0,1)}finally{MPO.mkl=MPO.mkg=undefined}
 if(!b||!b.mw)return res('');if(b.tag)b.g.remove(b.tag);chNoGun(b);const sp=new T.Group();sp.rotation.y=-.5;sp.add(b.g);OTR.sc.add(sp);
 try{animBot(b,.05,0);animBot(b,.05,0)}catch(e){}
@@ -1784,7 +1785,7 @@ btn(e.querySelector('.rdc'),'Click to deploy',()=>{try{start(nm);lock()}catch(er
 /* ---------- engine ---------- */
 /* MEMORY: a retina/4K screen renders up to 3x the pixels (3x the frame-buffer AND 3x the fill cost). 1.5x looks the same at normal
    viewing distance; touch keeps its own Resolution quality setting. */
-const ren=new T.WebGLRenderer({antialias:!TOUCHDEV});ren.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));ren.setSize(innerWidth,innerHeight);document.body.prepend(ren.domElement);
+const ren=new T.WebGLRenderer({antialias:!(TOUCHDEV||LITE)});ren.setPixelRatio(Math.min(window.devicePixelRatio||1,LITE?1:1.5));ren.setSize(innerWidth,innerHeight);document.body.prepend(ren.domElement);
 const cam=new T.PerspectiveCamera(75,innerWidth/innerHeight,.05,400);cam.rotation.order='YXZ';
 const vmS=new T.Scene(),vmC=new T.PerspectiveCamera(75,innerWidth/innerHeight,.01,10),HIP=[.2,-.17,-.34],HIPD=HIP;
 /* RELOAD LOOK: t = seconds a reload takes; the gun and arms are lifted (y), pulled to the centre (x) and towards you (z), and tipped up (p, radians) so you can watch the mag change. Tune here. */
@@ -2453,6 +2454,12 @@ const applyRes=()=>{const r=touchOn()?[.5,.75,1][S.rqi==null?1:S.rqi]:1;if(ren.g
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement)go();else{clr();if(G&&!G.over&&running){running=false;show('ps')}}});
 document.addEventListener('pointerlockerror',()=>{if(G&&!G.over)go()});
 
+/* ====== SPECIAL GUNS: guns the admin marked as special (admin > Gun access) only show up for the players it lists ====== */
+function gunSync(){if(!GREG)return;const g=(ACC.base&&ACC.base.guns)||[],sig=[...SPEC].join()+'|'+g.join();if(sig===GSIG)return;GSIG=sig;
+const cp=PRI[L.pri],cs=SEC[L.sec],ok=k=>!SPEC.has(k)||g.includes(k);
+PRI.length=0;PRI.push(...PRI0.filter(ok));SEC.length=0;SEC.push(...SEC0.filter(ok));
+L.pri=Math.max(0,PRI.indexOf(cp));L.sec=Math.max(0,SEC.indexOf(cs));
+try{ldRender()}catch(e){}}
 /* ====== DEBUG MENU (inside the Test menu, Test Mode only) ======
    Locked with a password, and each feature has its own on/off switch. Both are set in the admin panel > Debug tab.
    The password is checked on the server (/api/cfg name:'debug', check:...). */
