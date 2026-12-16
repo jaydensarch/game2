@@ -1,11 +1,12 @@
 // One function for all admin-saved settings (attachments, optics, skins, store, guns, debug), kept in D1.
 // POST {password,name} reads, POST {password,name,map} saves. (Merged into a single file because Vercel's Hobby plan allows at most 12 functions.)
 // Store: { "o:OutfitName": {price:200}, "a:HatName": {price:500,slot,scale,lift,fwd,flip}, "s:CamoName": {price:0}, ... }  price 0 = free.
+// Access: { special:[gunId,...], users:{ PLAYERID:{name,guns:[gunId,...]} } }  gun ids as in admin > Guns (ak, m4, x_myfile ...). Admin only; players get their own list from api/account.js.
 // Debug: { pass:"secret", features:{hitboxes:true,bothp:false,...} }. The admin reads/saves it with the admin password.
 //   The game checks it with POST {name:'debug',check:'<debug password>'} -> {ok,features} (the password itself is never sent back).
 import {cfgRoute} from './_cfgmap.js';
 import {cfgGet} from './_auth.js';
-const NAMES=['attachments','optics','skins','store','guns','debug'];
+const NAMES=['attachments','optics','skins','store','guns','debug','access'];
 const DEBUG_KEYS=['hitboxes','bothp','dmglog','stats','onehit','immortal','bothpset'];
 export async function POST(request){
   const b=await request.clone().json().catch(()=>({}));
