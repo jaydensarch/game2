@@ -491,7 +491,7 @@ const MAPS=[
 {n:'Dust Yard',sky:0xd9b77a,fl:0xb8935a,wl:0x9c7a4a,cr:0x7a5a30,t:[0,-26],site:[-20,22],host:[20,-22],b:[[0,0,6,6,4],[-14,-8,8,3,3],[14,8,8,3,3],[-10,12,3,8,4],[10,-12,3,8,4],[0,-18,10,2,3],[0,18,10,2,3],[-22,0,3,10,3],[22,0,3,10,3],[-6,-8,2,2,1.5],[6,8,2,2,1.5],[-18,18,2,2,1.5]]},
 {n:'Warehouse',sky:0x56606e,fl:0x555b63,wl:0x7a8794,cr:0xa0742f,t:[-24,-26],site:[22,22],host:[-22,20],b:[[-12,-10,2,14,3.5],[12,10,2,14,3.5],[0,0,10,2,3],[-20,10,6,6,2.5],[20,-10,6,6,2.5],[0,-20,2,8,3],[0,20,2,8,3],[-8,20,4,4,1.5],[8,-20,4,4,1.5],[-24,-6,2,8,3],[24,6,2,8,3]]},
 {n:'Office Block',sky:0xa8c4d8,fl:0x8a8f94,wl:0xc9c2b4,cr:0x6d8b74,t:[0,-27],site:[-5,22],host:[5,-22],b:[[0,-12,16,2,3],[0,12,16,2,3],[-14,0,2,10,3],[14,0,2,10,3],[-22,-18,6,2,3],[22,18,6,2,3],[-22,18,2,6,3],[22,-18,2,6,3],[0,0,3,3,1.5],[-8,-22,3,3,1.5],[8,22,3,3,1.5]]}];
-const KDEF={fwd:['KeyW','',''],back:['KeyS','',''],left:['KeyA','',''],right:['KeyD','',''],jump:['Space','','Pad0'],walk:['ShiftLeft','','Pad10'],fire:['Mouse0','KeyF','Pad7'],aim:['Mouse2','KeyG','Pad6'],reload:['KeyR','','Pad2'],swap:['KeyQ','','Pad3'],w1:['Digit1','','Pad4'],w2:['Digit2','','Pad5'],use:['KeyE','','Pad1'],lookL:['ArrowLeft','KeyJ',''],lookR:['ArrowRight','KeyL',''],lookU:['ArrowUp','KeyI',''],lookD:['ArrowDown','KeyK',''],pause:['Escape','KeyP','Pad9']};
+const KDEF={fwd:['KeyW','',''],back:['KeyS','',''],left:['KeyA','',''],right:['KeyD','',''],jump:['Space','','Pad0'],walk:['ShiftLeft','','Pad10'],fire:['Mouse0','KeyF','Pad7'],aim:['Mouse2','KeyG','Pad6'],reload:['KeyR','','Pad2'],swap:['KeyQ','','Pad3'],w1:['Digit1','','Pad4'],w2:['Digit2','','Pad5'],use:['KeyE','','Pad1'],leanL:['','',''],leanR:['','',''],lookL:['ArrowLeft','KeyJ',''],lookR:['ArrowRight','KeyL',''],lookU:['ArrowUp','KeyI',''],lookD:['ArrowDown','KeyK',''],pause:['Escape','KeyP','Pad9']};
 let KB=JSON.parse(JSON.stringify(KDEF));
 let L={mode:0,pri:0,sec:0,sight:0,muz:0,mag:0,grip:0,skin:0},S={sens:1,fov:75,bots:5,diff:1,vol:.5,ml:1,inv:0,kls:2,tog:0,gps:1.6,rum:1,tc:0,tls:1,rqi:1,am:TOUCHDEV?0:1};
 try{const j=JSON.parse(localStorage.getItem('sz'));if(j){Object.assign(L,j.L);Object.assign(S,j.S);if(j.KB)for(const a in KDEF)if(Array.isArray(j.KB[a]))KB[a]=[j.KB[a][0]||'',j.KB[a][1]||'',j.KB[a][2]===undefined?KDEF[a][2]:(j.KB[a][2]||'')]}}catch(e){}
@@ -1753,7 +1753,7 @@ foot.append(h('span','','Drag the weapon to rotate it'));
 wrap.append(h('div','ld-top','<h2>LOADOUT</h2><span>Create a class</span>'),left,mid,right,foot);root.append(wrap);body.scrollTop=sy;
 try{pvInit();pv.append(PV.el);setPreview(gk)}catch(err){console.error(err);pv.innerHTML='<div class="np">Preview unavailable</div>'}}
 /* ---------- controls screen ---------- */
-const KLAB=[['Movement',[['fwd','Move forward'],['back','Move back'],['left','Strafe left'],['right','Strafe right'],['jump','Jump'],['walk','Walk (slow)']]],['Combat',[['fire','Fire'],['aim','Aim down sights'],['reload','Reload'],['swap','Swap weapon'],['w1','Primary weapon'],['w2','Secondary weapon'],['use','Interact (hold)']]],['Keyboard aiming',[['lookL','Look left'],['lookR','Look right'],['lookU','Look up'],['lookD','Look down']]],['System',[['pause','Pause']]]];
+const KLAB=[['Movement',[['fwd','Move forward'],['back','Move back'],['left','Strafe left'],['right','Strafe right'],['jump','Jump'],['walk','Walk (slow)']]],['Combat',[['fire','Fire'],['aim','Aim down sights'],['reload','Reload'],['swap','Swap weapon'],['w1','Primary weapon'],['w2','Secondary weapon'],['use','Interact (hold)'],['leanL','Lean left (while aiming)'],['leanR','Lean right (while aiming)']]],['Keyboard aiming',[['lookL','Look left'],['lookR','Look right'],['lookU','Look up'],['lookD','Look down']]],['System',[['pause','Pause']]]];
 function kn(c){if(!c)return'—';if(c.startsWith('Pad'))return['A','B','X','Y','LB','RB','LT','RT','Back','Start','L3','R3','D-pad ↑','D-pad ↓','D-pad ←','D-pad →','Home'][+c.slice(3)]||'Button '+c.slice(3);if(c.startsWith('Mouse'))return['Left click','Middle click','Right click','Mouse 4','Mouse 5'][+c.slice(5)]||c;const m={Space:'Space',ShiftLeft:'Left Shift',ShiftRight:'Right Shift',ControlLeft:'Left Ctrl',ControlRight:'Right Ctrl',AltLeft:'Left Alt',AltRight:'Right Alt',ArrowLeft:'← Left',ArrowRight:'→ Right',ArrowUp:'↑ Up',ArrowDown:'↓ Down',Escape:'Esc',Enter:'Enter',Tab:'Tab',Backquote:'`',Minus:'-',Equal:'=',Comma:',',Period:'.',Slash:'/',Semicolon:';',Quote:"'",BracketLeft:'[',BracketRight:']',Backslash:'\\',CapsLock:'Caps Lock'};if(m[c])return m[c];if(c.startsWith('Key'))return c.slice(3);if(c.startsWith('Digit'))return c.slice(5);if(c.startsWith('Numpad'))return'Num '+c.slice(6);return c}
 function kbRender(){stRender()}
 let STT=0;
@@ -2418,7 +2418,11 @@ if(P.rel>0){P.rel-=dt;if(P.rel<=0){P.rel=0;P.ammo[P.slot]=mxA(P.slot)}}
 if(P.fire&&P.cd<=0&&!P.rel){if(P.ammo[P.slot]>0){fire();if(!w.a)P.fire=0}else{gaClick();reload()}}
 const z=Math.max(A.z,w.zm||0),pz=!!(vm&&vm.sg&&vm.sg.lens)&&z>=1.5,tf=P.zoom?S.fov/(pz?1:z):S.fov;cam.fov+=(tf-cam.fov)*Math.min(1,dt*15);cam.updateProjectionMatrix();
 P.ads=(P.ads||0)+((P.zoom?1:0)-(P.ads||0))*Math.min(1,dt*(P.zoom?11:14));if(P.zoom&&P.ads>.995)P.ads=1;else if(!P.zoom&&P.ads<.005)P.ads=0;/* hide the + crosshair while aiming down sights */$('xh').style.opacity=P.zoom?'0':'1';animVM(dt);adsVM(z,dt);gvKick(dt);rldVM();if(vm&&vm.ik)vm.ik();
-cam.position.set(P.x,P.y+1.7,P.z);cam.rotation.set(P.pitch+GV.sx,P.yaw+GV.sy,GV.sz)}
+/* LEAN: only while aiming, only with a key the player bound in Settings > Keybinds (no default key). Peeks 0.4 m sideways and tilts the view; a wall beside you stops the lean. */
+let lt=P.zoom&&P.dead<=0?((dn('leanR')?1:0)-(dn('leanL')?1:0)):0;
+if(lt){const rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw),ex=P.x+rx*lt*.6,ez=P.z+rz*lt*.6;let hit=false;try{hit=G.mo?blk(P.x,P.z,ex,ez,P.y+.8):boxes.some(b=>b.h>1.5&&Math.abs(ex-b.x)<b.w/2+.1&&Math.abs(ez-b.z)<b.d/2+.1)}catch(e){}if(hit)lt=0}
+P.ln=(P.ln||0)+(lt-(P.ln||0))*Math.min(1,dt*10);if(Math.abs(P.ln)<.002)P.ln=0;
+cam.position.set(P.x+Math.cos(P.yaw)*P.ln*.4,P.y+1.7,P.z-Math.sin(P.yaw)*P.ln*.4);cam.rotation.set(P.pitch+GV.sx,P.yaw+GV.sy,GV.sz-P.ln*.2)}
 if(P.dead>0){const a=MPO.on?MPO.spec():bots.find(o=>o.ally&&o.alive);if(a)cam.position.set(a.x,(a.y||0)+1.7,a.z);else cam.position.y=.4;cam.rotation.set(0,P.yaw,0)}
 bots.forEach(b=>botTick(b,dt));if(MPO.on)MPO.tick(dt);modeTick(dt);
 if(G.mode==3){P.hp=100;if(TST.inf){P.ammo[0]=mxA(0);P.ammo[1]=mxA(1)}}if(P.hp<=0&&!(P.dead>0)&&!G.over){if(MPO.on){MPO.die();P.dead=MPO.rt}else{G.them++;ACC.ev('d');P.dead=G.mode==1?2:1e9}P.hp=0;P.fire=0}
@@ -2739,7 +2743,7 @@ function mannCheck(b){if(!b.mw||!b.alive)return;b.mchk=(b.mchk||0)+1;try{b.g.upd
 MPO.state=function(p){if(!MPO.on||!G||G.over||!scene||!p.p)return;const r=MPO.roster[p.i];if(!r||p.i==MPO.id)return;let b=MPO.RP[p.i];const w=WP[p.w]?p.w:'ak';
 if(!b){MPO.mkg=w;MPO.mkn=r.n;MPO.mkl=((MPO.room&&MPO.room.pl&&MPO.room.pl[p.i])||{}).lk;b=mkBot(r.t==MPO.team,1);MPO.mkg=MPO.mkn=MPO.mkl=undefined;b.net=p.i;b.gk=w;b.alive=0;b.x=b.nx=p.p[0];b.y=b.ny=p.p[1];b.z=b.nz=p.p[2];b.yw=b.nyaw=p.p[3];MPO.RP[p.i]=b;if(b.bodyP){const id=p.i;b.bodyP.then(()=>{if(MPO.RP[id]===b){if(b.alive)scene.remove(b.g);delete MPO.RP[id]}})}}
 if(w!=b.gk){b.gk=w;if(b.gun)b.g.remove(b.gun);MPO.mkg=w;addBotGun(b);MPO.mkg=undefined}
-b.nx=p.p[0];b.ny=p.p[1];b.nz=p.p[2];b.nyaw=p.p[3];b.mvf=p.v;mannCheck(b);
+b.nx=p.p[0];b.ny=p.p[1];b.nz=p.p[2];b.nyaw=p.p[3];b.mvf=p.v;b.nln=+p.ln||0;mannCheck(b);
 if(p.a){if(!b.alive){b.alive=1;b.x=b.nx;b.y=b.ny;b.z=b.nz;b.yw=b.nyaw;scene.add(b.g);try{if(!b.dbg){b.dbg=1;if(b.mw){b.g.updateMatrixWorld(true);const q=skinBox(b.mw),sz=q.getSize(new T.Vector3());let n=0,vis=0;b.mw.traverse(x=>{if(x.isMesh){n++;if(x.visible)vis++}});console.log('[char] remote player body: meshes '+n+' (visible '+vis+'), size '+sz.x.toFixed(2)+' x '+sz.y.toFixed(2)+' x '+sz.z.toFixed(2)+', feet y '+q.min.y.toFixed(2)+' vs player y '+b.y.toFixed(2)+', blocky parts shown '+b.vs.filter(o=>o.visible).length)}else console.log('[char] remote player has NO mannequin body (basic soldier or nothing). blocky parts shown: '+b.vs.filter(o=>o.visible).length)}}catch(e){console.warn('[char] diag',e)}}}else if(b.alive){b.alive=0;scene.remove(b.g)}};
 MPO.foes=()=>Object.values(MPO.RP).filter(b=>b.alive&&!b.ally);
 MPO.hit=function(b,d){MPO.bcast({y:'h',to:b.net,d:Math.round(d)})};
@@ -2755,10 +2759,10 @@ MPO.gone=function(i){const b=MPO.RP[i];if(b){if(scene)scene.remove(b.g);delete M
 MPO.tick=function(dt){if(G.over)return;if(MPO.inv>0&&MPO.inv<1e8)MPO.inv-=dt;
 for(const i in MPO.RP){const b=MPO.RP[i];if(!b.alive)continue;const k=Math.min(1,dt*14);
 if(Math.hypot(b.nx-b.x,b.nz-b.z)>8){b.x=b.nx;b.z=b.nz;b.y=b.ny}else{b.x+=(b.nx-b.x)*k;b.z+=(b.nz-b.z)*k;b.y+=(b.ny-b.y)*k}
-let dy=b.nyaw-b.yw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));b.yw+=dy*k;b.g.position.set(b.x,b.y,b.z);b.g.rotation.y=b.yw+Math.PI;
+let dy=b.nyaw-b.yw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));b.yw+=dy*k;b.g.position.set(b.x,b.y,b.z);b.g.rotation.y=b.yw+Math.PI;b.ln=(b.ln||0)+((b.nln||0)-(b.ln||0))*k;b.g.rotation.z=b.ln*.24;
 if(b.mvf){b.ph+=dt*10.5;b.l1.rotation.x=Math.sin(b.ph)*.7;b.l2.rotation.x=-Math.sin(b.ph)*.7}else b.l1.rotation.x=b.l2.rotation.x=0;
 animBot(b,dt,b.mvf)}
-if((MPO.ts+=dt)>=.1){MPO.ts=0;const f=(v,n)=>Math.round(v*n)/n;MPO.bcast({y:'s',p:[f(P.x,100),f(P.y,100),f(P.z,100),f(P.yaw,1000),f(P.pitch,100)],v:P.moving&&P.dead<=0?1:0,w:P.slot?SEC[L.sec]:PRI[L.pri],a:P.dead>0?0:1})}
+if((MPO.ts+=dt)>=.1){MPO.ts=0;const f=(v,n)=>Math.round(v*n)/n;MPO.bcast({y:'s',p:[f(P.x,100),f(P.y,100),f(P.z,100),f(P.yaw,1000),f(P.pitch,100)],v:P.moving&&P.dead<=0?1:0,ln:Math.round((P.ln||0)*100)/100,w:P.slot?SEC[L.sec]:PRI[L.pri],a:P.dead>0?0:1})}
 if((MPO.fk-=dt)<=0){MPO.fk=.4;const e=$('kf')||Object.assign(document.body.appendChild(document.createElement('div')),{id:'kf'}),now=Date.now(),col=r=>r.t==MPO.team?'#7fd0ff':'#ff8a80';
 e.innerHTML=MPO.feed.filter(x=>now-x.t<6000).map(x=>(x.a?'<span style="color:'+col(x.a)+'">'+esc(x.a.n)+'</span> ▸ ':'')+'<span style="color:'+col(x.v)+'">'+esc(x.v.n)+'</span>').join('<br>')}}
 MPO.mode=function(dt){const mt=MPO.team,lim=MPO.room.lim;G.inf='Online TDM · '+G.m.n+' · You '+MPO.sc[mt]+' – '+MPO.sc[1-mt]+' Enemy · first to '+lim;G.pr='';
