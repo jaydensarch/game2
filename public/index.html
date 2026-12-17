@@ -1723,7 +1723,13 @@ root.append(wrap);root.scrollTop=sy}
 ACC.onChange=()=>{try{const m=$('main');if(!m||!m.classList.contains('on'))return;if(MNU.tab=='shop')shopRender();else if(MNU.tab=='ch'&&ACC.p)document.querySelectorAll('.crv').forEach(e=>e.textContent='◈ '+nCr(ACC.p.coins)+' credits')}catch(e){}};
 /* main menu tabs: Play / Loadout / Skins / Settings show inside the menu instead of opening a new screen */
 const MNU={tab:'',pt:0,pane:{play:'pm',ld:'ld',sk:'ld',st:'st',ch:'chp',shop:'shp'}};
-MNU.go=function(t){t=MNU.pane[t]?t:'';if(t!='play'&&!MPO.room&&MPO.closeLobby)MPO.closeLobby();try{if(t!='st')CAP=null}catch(e){}
+/* IN-GAME LOADOUT: the pause menu opens the normal Loadout screen (weapons, attachments, camos) in the middle of a match. Only that screen is reachable until "Back to match". */
+const IGL={on:0,sig:null};
+(()=>{const st=document.createElement('style');st.textContent='#main.igm .mmb:not([data-t="ld"]){display:none}#main.igm .mm-logo{pointer-events:none}#igback{display:none;position:fixed;right:28px;top:22px;z-index:30;padding:14px 26px;border:0;border-left:3px solid #d9dde1;background:rgba(255,255,255,.16);color:#fff;font:700 18px system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}#igback:focus,#igback:hover{background:rgba(255,255,255,.3)}#main.igm #igback{display:block}';document.head.append(st)})();
+const igSig=sl=>{const k=sl?SEC[L.sec]:PRI[L.pri];return k+'|'+JSON.stringify(GA(k))+'|'+(L.gsn[k]||'')};
+function igOpen(){if(!P||!G||G.over)return;const m=$('main');if(!m)return;IGL.sig=[igSig(0),igSig(1)];IGL.on=1;m.classList.add('igm');if(!$('igback')){const b=document.createElement('button');b.id='igback';b.textContent='Back to match';b.onclick=igBack;m.append(b)}LD.slot=P.slot?1:0;show('main');MNU.go('ld');setTimeout(()=>{try{$('igback').focus()}catch(e){}},0)}
+function igBack(){if(!IGL.on)return;IGL.on=0;const m=$('main');if(m)m.classList.remove('igm');try{if(P&&G&&!G.over){const n=[igSig(0),igSig(1)];let ch=0;for(let i=0;i<2;i++)if(n[i]!==IGL.sig[i]){P.ammo[i]=mxA(i);ch=1}if(ch){P.rel=0;P.cd=0;P.spray=0;buildVM()}}}catch(e){console.warn('[loadout] apply',e)}save();show('ps')}
+MNU.go=function(t){t=MNU.pane[t]?t:'';if(IGL.on&&t!='ld'&&t!='sk')return;if(t!='play'&&!MPO.room&&MPO.closeLobby)MPO.closeLobby();try{if(t!='st')CAP=null}catch(e){}
 if(t=='play'&&MPO.room)MNU.pt=1;MNU.tab=t;const m=$('main');if(!m)return;
 m.classList.toggle('tab',!!t);m.querySelectorAll('.mmb').forEach(b=>b.classList.toggle('act',b.dataset.t==t));
 m.querySelectorAll('.tp').forEach(p=>p.classList.toggle('on',!!t&&p.id==MNU.pane[t]));
@@ -1795,7 +1801,7 @@ const nav=e.querySelector('.mm-nav');
 [['Play','Vs bots · online rooms','play','play'],['Loadout','Weapons · attachments · camos','ld',''],['Character','Outfits · accessories · colours','ch',''],['Store','Spend your credits','shop',''],['Settings','Sensitivity · FOV · bots · touch','st','']].forEach(([t,sub,k,c],i)=>{const b=btn(nav,t,()=>MNU.go(k),'mmb '+c);b.dataset.t=k;b.innerHTML='<span>'+t+'</span><small>'+sub+'</small>';b.style.animationDelay=(i*70+120)+'ms'});
 e.querySelector('.mm-logo').onclick=()=>MNU.go('');menuPhotos(e.querySelector('.mm-photos'));
 ldRender();stRender();modeRender();MNU.go(MNU.tab);gpNote();
-e=mk('ps','Paused');btn(e,'Resume',lock,'big');btn(e,'Quit to menu',()=>{if(MPO.on)MPO.leave('main');else{G.over=1;$('hud').style.display='none';freeScene();show('main')}});
+e=mk('ps','Paused');btn(e,'Resume',lock,'big');btn(e,'Edit loadout',igOpen);btn(e,'Quit to menu',()=>{if(MPO.on)MPO.leave('main');else{G.over=1;$('hud').style.display='none';freeScene();show('main')}});
 paint()}
 let nm;
 function queue(){let e=mk('rd');e.innerHTML='<div class="rdc"><div class="radar"><i></i><i></i><i></i><b></b></div><div class="rdk">Matchmaking</div><h2>Searching for match…</h2><p>Picking a random map…</p><div class="rdb"><i></i></div></div>';show('rd');
@@ -2480,7 +2486,7 @@ if(!GP.f||!items.includes(GP.f)){GP.f=items[Math.min(GP.fi,items.length-1)];gpMa
 const d=(now[12]||ly<-.5)?'u':(now[13]||ly>.5)?'d':(now[14]||lx<-.5)?'l':(now[15]||lx>.5)?'r':'';
 if(d!==GP.dir){GP.dir=d;GP.navT=.38;if(d)gpMove(items,d)}else if(d){GP.navT-=dt;if(GP.navT<=0){GP.navT=.16;gpMove(items,d)}}
 if(edge(0)&&GP.f)gpAct(GP.f);
-if(edge(1)){const bk=items.find(e=>/^(back|back to settings)$/i.test(e.textContent.trim()));if(bk)bk.click();else if(act.id=='main'&&MNU.tab)MNU.go('')}}
+if(edge(1)){const bk=items.find(e=>/^(back|back to settings)$/i.test(e.textContent.trim()));if(bk)bk.click();else if(IGL.on&&act.id=='main')igBack();else if(act.id=='main'&&MNU.tab)MNU.go('')}}
 addEventListener('mousemove',e=>{if(!CON&&Math.abs(e.movementX||0)+Math.abs(e.movementY||0)>3&&GP.last){GP.last=0;document.querySelectorAll('.gpf').forEach(x=>x.classList.remove('gpf'))}});
 /* A on a text box opens the on-screen keyboard, A on a dropdown opens it, A on anything else clicks it */
 function gpAct(f){const t=(f.type||'').toLowerCase();if(f.tagName==='SELECT'){f.focus();try{f.showPicker()}catch(e){f.click()}return}if(f.tagName==='INPUT'&&!['range','checkbox','radio','button','submit'].includes(t)){f.focus();return}f.click()}
@@ -2538,7 +2544,7 @@ if(S1&&P&&cam){let aim='nothing';try{dbgRc.setFromCamera(new T.Vector2(0,0),cam)
 const w=cur(),A=att(),al=bots.filter(b=>b.alive).length,dg=180/Math.PI;
 ds.textContent='FPS '+Math.round(DBG.fps)+'  ('+(DBG.fps?(1000/DBG.fps).toFixed(1):'-')+' ms)\npos  x '+P.x.toFixed(2)+'  y '+(P.y||0).toFixed(2)+'  z '+P.z.toFixed(2)+'\nyaw '+(((P.yaw*dg)%360+360)%360).toFixed(0)+'°  pitch '+(P.pitch*dg).toFixed(0)+'°\nbots '+al+' alive / '+bots.length+'\ngun  '+w.n+'  dmg '+Math.round(w.d*A.d)+'\naim  '+aim}else ds.textContent='';
 if(L1){const t=now-8000;DBG.logs=DBG.logs.filter(x=>x.t>t);dl.textContent=DBG.logs.map(x=>x.s).join('\n')}else dl.textContent=''}
-function dbgTick(dt,f){if(typeof bots!=='undefined'&&bots)bots.forEach(dbgBot);dbgOv(f)}
+function dbgTick(dt,f){const all=[];if(typeof bots!=='undefined'&&bots)all.push(...bots);/* online opponents are kept in MPO.RP, not in bots - hitboxes and health bars were never drawn on them */try{if(MPO&&MPO.on&&MPO.RP)for(const k in MPO.RP)all.push(MPO.RP[k])}catch(e){}all.forEach(b=>{try{dbgBot(b)}catch(e){if(!DBG.er++)console.warn('[debug] bot',e)}});dbgOv(f)}
 const dbgSync=()=>{try{dbgTick(0,1)}catch(e){console.warn('[debug]',e)}};
 /* debug section in the pause menu of real games, only for players the admin gave debug access (profile.dbg) */
 function dbgReal(ps){if(DBG.ok&&(DBG.scope!=='player'||!(ACC.base&&ACC.base.dbg))){DBG.ok=0;DBG.scope='';DBG.feat={};dbgSync()}
