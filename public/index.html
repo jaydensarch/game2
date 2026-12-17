@@ -30,6 +30,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--a)}
 #ps>button:hover,#ps>button:focus-visible{transform:translateX(14px);padding-left:30px;color:#fff;border-left-color:#d9dde1;background:linear-gradient(90deg,rgba(255,255,255,.14),rgba(255,255,255,0) 90%);outline:0}
 #ps>button.big{background:rgba(255,255,255,.1);border-left-color:#d9dde1;color:#fff;filter:none}
 #ps>.tst{margin-top:clamp(14px,3vh,26px)}
+html.con,html.con *{cursor:none!important}
 #hud{position:fixed;inset:0;pointer-events:none;display:none;z-index:2}
 #hud>div{position:absolute;text-shadow:0 0 4px #000;font-weight:700}
 #xh{left:50%;top:50%;transform:translate(-50%,-50%);color:#7CFC8A;font-size:24px}
@@ -479,7 +480,9 @@ window.addEventListener('error',e=>add('X '+e.message));window.addEventListener(
 const $=i=>document.getElementById(i),T=THREE;
 /* DEVC = the device the player picked on the first-visit screen (pc / console / mobile), or '' = auto-detect. Address options: ?device=pc|console|mobile sets it, ?device=ask shows the screen again. */
 const DEVC=(()=>{let d='';try{const q=(location.search.match(/[?&]device=([a-z]+)/)||[])[1];if(q){if(['pc','console','mobile'].includes(q))localStorage.setItem('szdev',q);else localStorage.removeItem('szdev');d=['pc','console','mobile'].includes(q)?q:''}else d=localStorage.getItem('szdev')||''}catch(e){}return ['pc','console','mobile'].includes(d)?d:''})();
-var TK={},TC={mx:0,mz:0},MPO={on:0};const TOUCHDEV=DEVC=='mobile'||(!DEVC&&(navigator.maxTouchPoints>0||'ontouchstart' in window)&&matchMedia('(pointer:coarse)').matches);/* LITE = low-memory devices (Xbox, PlayStation, smart TVs) or add ?lite=1 to the address: models load one at a time, animated arms off, no anti-aliasing, lower resolution */const LITE=DEVC=='console'||(!DEVC&&(/Xbox|PlayStation|Nintendo|SMART-?TV|Tizen|Web0S|WebOS/i.test(navigator.userAgent)||/[?&]lite\b/.test(location.search)));const touchOn=()=>S.tc==1||(!S.tc&&TOUCHDEV);
+var TK={},TC={mx:0,mz:0},MPO={on:0};const TOUCHDEV=DEVC=='mobile'||(!DEVC&&(navigator.maxTouchPoints>0||'ontouchstart' in window)&&matchMedia('(pointer:coarse)').matches);/* LITE = low-memory devices (Xbox, PlayStation, smart TVs) or add ?lite=1 to the address: models load one at a time, animated arms off, no anti-aliasing, lower resolution */const LITE=DEVC=='console'||(!DEVC&&(/Xbox|PlayStation|Nintendo|SMART-?TV|Tizen|Web0S|WebOS/i.test(navigator.userAgent)||/[?&]lite\b/.test(location.search)));/* CON = Xbox / PlayStation / Switch browser (or picked 'Xbox or console'): controller only, no cursor, no pointer lock */
+const CON=DEVC=='console'||(!DEVC&&/Xbox|PlayStation|Nintendo/i.test(navigator.userAgent));if(CON){try{navigator.gamepadInputEmulation='gamepad'}catch(e){}document.documentElement.classList.add('con')}
+const touchOn=()=>S.tc==1||(!S.tc&&TOUCHDEV);
 const WP={ak:{n:'AK-47',d:30,r:100,m:30,a:1,sp:.02,rc:.012,l:.6},m4:{n:'M4A4',d:26,r:85,m:30,a:1,sp:.015,rc:.009,l:.56},awp:{n:'AWP',d:115,r:1300,m:5,a:0,sp:.002,rc:.04,zm:3,l:.9},mp9:{n:'MP9',d:17,r:65,m:30,a:1,sp:.03,rc:.006,l:.4},gl:{n:'Glock-18',d:20,r:140,m:20,a:0,sp:.02,rc:.01,l:.28},de:{n:'Desert Eagle',d:55,r:400,m:7,a:0,sp:.012,rc:.03,l:.34}};
 const PRI=['ak','m4','awp','mp9'],SEC=['gl','de'],MODES=['Siege Bomb','Team Deathmatch','Hostage Rescue','Test Mode'];const PRI0=[],SEC0=[];let SPEC=new Set(),GSIG='';/* all guns / special (admin-restricted) guns; PRI and SEC hold only what this player may use */
 const SK=[['Default','#666'],['Crimson','#c0392b'],['Gold','#d4a017'],['Neon','#00e5c0'],['Forest','#3f6b2f'],['Ice','#7ec8e3'],['Purple Haze','#8e44ad']];
@@ -1817,7 +1820,7 @@ function scopePass(){const l=vm.sg.lens,d=Math.max(.05,-(vm.position.z+l.positio
 const rc=new T.Raycaster(),r2=new T.Raycaster(),keys={};
 let scene,walls,boxes,bots,G,P,vm,running=false;const clock=new T.Clock();
 addEventListener('resize',()=>{ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
-let AR=29;const lock=()=>{if(!S.ml||GP.recent()||touchOn()){go();return}ren.domElement.requestPointerLock()};
+let AR=29;const lock=()=>{if(CON||!S.ml||GP.recent()||touchOn()||!ren.domElement.requestPointerLock){go();return}ren.domElement.requestPointerLock()};
 const cur=()=>WP[P.slot?SEC[L.sec]:PRI[L.pri]];
 const att=()=>attK(P&&P.slot?SEC[L.sec]:PRI[L.pri]);
 const mxA=s=>{const k=s?SEC[L.sec]:PRI[L.pri];return Math.round(WP[k].m*attK(k).m)};
@@ -2441,21 +2444,25 @@ else{GP.mx=GP.mz=0;gpMenu(dt,now,lx,ly,edge)}
 GP.prev=now}
 /* menu navigation with the d-pad / left stick, A = select, B = back, Start = resume */
 function gpMark(){document.querySelectorAll('.gpf').forEach(e=>e.classList.remove('gpf'));if(GP.f){GP.f.classList.add('gpf');try{GP.f.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}}}
-function gpMove(items,d){const f=GP.f;if(f&&f.tagName=='INPUT'&&(d=='l'||d=='r')){const st=+f.step||1,mn=+f.min,mx=+f.max;f.value=Math.max(mn,Math.min(mx,+f.value+(d=='r'?st:-st)));if(f.oninput)f.oninput();return}
+function gpMove(items,d){const f=GP.f;if(f&&f.tagName=='INPUT'&&f.type=='range'&&(d=='l'||d=='r')){const st=+f.step||1,mn=+f.min,mx=+f.max;f.value=Math.max(mn,Math.min(mx,+f.value+(d=='r'?st:-st)));if(f.oninput)f.oninput();return}
 const c=f?f.getBoundingClientRect():{left:0,top:0,width:0,height:0},cx=c.left+c.width/2,cy=c.top+c.height/2;let best=null,bs=1e12;
 items.forEach(b=>{if(b===f)return;const r=b.getBoundingClientRect(),dx=r.left+r.width/2-cx,dy=r.top+r.height/2-cy;let pm,sc;if(d=='u'){pm=-dy;sc=Math.abs(dx)}else if(d=='d'){pm=dy;sc=Math.abs(dx)}else if(d=='l'){pm=-dx;sc=Math.abs(dy)}else{pm=dx;sc=Math.abs(dy)}if(pm<4||sc>pm*4+60)return;const v=pm+sc*2;if(v<bs){bs=v;best=b}});
 if(best){GP.f=best;GP.fi=items.indexOf(best);gpMark()}}
 function gpMenu(dt,now,lx,ly,edge){const ps=document.getElementById('ps');
 if(edge(9)&&ps&&ps.classList.contains('on')){const r=[...ps.querySelectorAll('button')].find(b=>/resume/i.test(b.textContent));if(r){r.click();return}}
-const act=document.querySelector('.scr.on');if(!act||!GP.recent())return;
-const items=[...act.querySelectorAll('button,.slot,.sw,input[type=range]')].filter(e=>e.offsetParent!==null);if(!items.length)return;
+const act=document.querySelector('.scr.on');if(!act||!(GP.recent()||CON))return;
+const items=[...act.querySelectorAll('button,.slot,.sw,input[type=range],input[type=text],input[type=password],input[type=search],input:not([type]),select')].filter(e=>e.offsetParent!==null);if(!items.length)return;
 if(GP.scr!==act.id){GP.scr=act.id;GP.f=null;GP.fi=0}
 if(!GP.f||!items.includes(GP.f)){GP.f=items[Math.min(GP.fi,items.length-1)];gpMark()}else if(!GP.f.classList.contains('gpf'))gpMark();
 const d=(now[12]||ly<-.5)?'u':(now[13]||ly>.5)?'d':(now[14]||lx<-.5)?'l':(now[15]||lx>.5)?'r':'';
 if(d!==GP.dir){GP.dir=d;GP.navT=.38;if(d)gpMove(items,d)}else if(d){GP.navT-=dt;if(GP.navT<=0){GP.navT=.16;gpMove(items,d)}}
-if(edge(0)&&GP.f)GP.f.click();
+if(edge(0)&&GP.f)gpAct(GP.f);
 if(edge(1)){const bk=items.find(e=>/^(back|back to settings)$/i.test(e.textContent.trim()));if(bk)bk.click();else if(act.id=='main'&&MNU.tab)MNU.go('')}}
-addEventListener('mousemove',e=>{if(Math.abs(e.movementX||0)+Math.abs(e.movementY||0)>3&&GP.last){GP.last=0;document.querySelectorAll('.gpf').forEach(x=>x.classList.remove('gpf'))}});
+addEventListener('mousemove',e=>{if(!CON&&Math.abs(e.movementX||0)+Math.abs(e.movementY||0)>3&&GP.last){GP.last=0;document.querySelectorAll('.gpf').forEach(x=>x.classList.remove('gpf'))}});
+/* A on a text box opens the on-screen keyboard, A on a dropdown opens it, A on anything else clicks it */
+function gpAct(f){const t=(f.type||'').toLowerCase();if(f.tagName==='SELECT'){f.focus();try{f.showPicker()}catch(e){f.click()}return}if(f.tagName==='INPUT'&&!['range','checkbox','radio','button','submit'].includes(t)){f.focus();return}f.click()}
+/* controller hints along the bottom of every menu (consoles only) */
+if(CON){const h=document.createElement('div');h.id='gph';h.style.cssText='position:fixed;left:0;right:0;bottom:10px;z-index:6;display:flex;justify-content:center;gap:24px;pointer-events:none;font:600 14px system-ui,sans-serif;color:#e6e8ea;text-shadow:0 0 4px #000,0 0 4px #000;letter-spacing:.04em';h.innerHTML='<span>A  Select</span><span>B  Back</span><span>D-pad  Move</span><span>Menu button  Pause / Resume</span>';document.body.append(h);setInterval(()=>{h.style.display=running?'none':'flex'},400)}
 const clr=()=>{for(const k in keys)keys[k]=0;for(const k in TK)TK[k]=0;TC.mx=TC.mz=0;if(P){P.fire=0;P.zoom=0}};addEventListener('blur',clr);document.addEventListener('visibilitychange',clr);
 const applyRes=()=>{const r=touchOn()?[.5,.75,1][S.rqi==null?1:S.rqi]:1;if(ren.getPixelRatio()!==r){ren.setPixelRatio(r);ren.setSize(innerWidth,innerHeight)}};const go=()=>{clr();running=true;show('');$('hud').style.display='block';if(MPO.on&&MPO.inv>1e8)MPO.inv=2;if(touchOn())TC.enter();applyRes()};
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement)go();else{clr();if(G&&!G.over&&running){running=false;show('ps')}}});
