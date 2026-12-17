@@ -29,7 +29,7 @@ async function assignId(a){
   for(let i=0;i<20;i++){const id=newId();if(await idGet(id))continue;try{await idPut(id,{name:a.name,key:key(a.name)})}catch(e){continue}a.id=id;return true}
   throw new Error('Could not create a player ID, try again');
 }
-const pub=(a,ac)=>{const L=lvl(a.xp),au=((ac&&ac.users)||{})[a.id],gn=au&&Array.isArray(au.guns)?au.guns.filter(x=>typeof x==='string').slice(0,200):[];return{guns:gn,id:a.id||'',name:a.name,level:L.level,max:!!L.max,xpInto:L.into,xpNext:L.next,xp:a.xp,kills:a.kills,deaths:a.deaths,assists:a.assists,wins:a.wins,losses:a.losses,matches:a.wins+a.losses,created:a.created,coins:a.coins||0,owned:a.owned||[],equip:a.equip||{}}};
+const pub=(a,ac)=>{const L=lvl(a.xp),au=((ac&&ac.users)||{})[a.id],gn=au&&Array.isArray(au.guns)?au.guns.filter(x=>typeof x==='string').slice(0,200):[];return{guns:gn,dbg:!!(ac&&ac.dp&&ac.dp[a.id]),id:a.id||'',name:a.name,level:L.level,max:!!L.max,xpInto:L.into,xpNext:L.next,xp:a.xp,kills:a.kills,deaths:a.deaths,assists:a.assists,wins:a.wins,losses:a.losses,matches:a.wins+a.losses,created:a.created,coins:a.coins||0,owned:a.owned||[],equip:a.equip||{}}};
 const bad=(m,s=400)=>Response.json({error:m},{status:s});
 const key=n=>String(n).toLowerCase();
 const clamp=(v,m)=>Math.max(0,Math.min(m,Math.floor(+v)||0));
@@ -40,7 +40,8 @@ export async function POST(request){
   if(!SECRET)return bad('Server has no secret to sign logins with. Set ADMIN_PASSWORD (or SESSION_SECRET) on Vercel and redeploy.',503);
   try{
     await ensure();
-    const AC=(await cfgGet('config/access.json'))||{};/* special-gun access list (admin > Gun access) */
+    const [AC0,DC]=await Promise.all([cfgGet('config/access.json'),cfgGet('config/debug.json')]);
+    const AC=Object.assign({},AC0||{},{dp:(DC&&DC.players)||{}});/* special-gun access list (admin > Gun access) + players who were given the debug menu (admin > Debug menu) */
     if(b.a==='register'){
       const name=String(b.name||'').trim(),pw=String(b.password||'');
       if(!/^[A-Za-z0-9_]{3,14}$/.test(name))return bad('Username must be 3-14 letters, numbers or _');
@@ -67,6 +68,16 @@ export async function POST(request){
     if(!a)return bad('Account not found',401);
     if(a.banned)return bad('This account is banned'+(a.banned.reason?': '+a.banned.reason:''),403);
     if(await assignId(a))await accPut(u,a);
+    if(b.a==='dbg'){/* real-game debug menu: the admin gave this player access and a personal password (admin > Debug menu) */
+      await new Promise(r=>setTimeout(r,350));/* slows down password guessing */
+      const pl=(DC&&DC.players||{})[a.id],pw=String(pl&&pl.pass||'').trim(),cd=String(b.code||'').trim();
+      if(!pl||!pw)return bad('Debug access is not enabled for your account',403);
+      const x=Buffer.from(cd),y=Buffer.from(pw);
+      if(x.length!==y.length||!timingSafeEqual(x,y))return bad('Wrong debug password',401);
+      const f=pl.features||{},out={},KEYS=['hitboxes','bothp','dmglog','stats','onehit','immortal','bothpset'],ON=['hitboxes','bothp','dmglog','stats'];
+      KEYS.forEach(k=>{out[k]=f[k]===undefined?ON.includes(k):!!f[k]});
+      return Response.json({ok:true,scope:'player',features:out},{headers:{'Cache-Control':'no-store'}});
+    }
     if(b.a==='me')return Response.json({profile:pub(a,AC)});
     if(b.a==='lookup'){
       // find a player by ID (for friends / invites / etc. later). Only public info is returned, never hashes.
