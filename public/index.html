@@ -474,7 +474,7 @@ t.innerHTML='<b>Tip</b>'+T[0];n=1;setTimeout(tip,3800)}catch(e){}})();</script>
 const add=t=>{box.textContent+=t+'\n';box.scrollTop=box.scrollHeight};const mount=()=>document.body&&!box.parentNode&&document.body.appendChild(box);
 if(document.body)mount();else document.addEventListener('DOMContentLoaded',mount);
 add('debug on | '+location.origin+' | touch: '+((navigator.maxTouchPoints||0)>0));
-['log','warn','error'].forEach(k=>{const o=console[k];console[k]=function(){try{const t=[].map.call(arguments,a=>a&&a.message?a.message:(a&&typeof a==='object'?'[object]':String(a))).join(' ');if(/^\[(arms|bots|char|gfx)\]/.test(t)||k==='error')add((k==='warn'?'! ':k==='error'?'X ':'')+t)}catch(e){}return o.apply(this,arguments)}});
+['log','warn','error'].forEach(k=>{const o=console[k];console[k]=function(){try{const t=[].map.call(arguments,a=>a&&a.message?a.message:(a&&typeof a==='object'?'[object]':String(a))).join(' ');if(/^\[(arms|bots|char|gfx|pad)\]/.test(t)||k==='error')add((k==='warn'?'! ':k==='error'?'X ':'')+t)}catch(e){}return o.apply(this,arguments)}});
 window.addEventListener('error',e=>add('X '+e.message));window.addEventListener('unhandledrejection',e=>add('X '+((e.reason&&e.reason.message)||e.reason)))}catch(e){}})();
 
 const $=i=>document.getElementById(i),T=THREE;
@@ -2431,13 +2431,17 @@ addEventListener('mousemove',e=>{if(running&&P&&document.pointerLockElement){con
 /* ---------- gamepad ---------- */
 var GP={idx:-1,name:'',last:0,prev:[],mx:0,mz:0,navT:0,dir:'',f:null,fi:0,scr:'',recent(){return Date.now()-this.last<4000}};
 function gpNote(){const n=document.getElementById('gpn');if(n)n.textContent=GP.off?'Controller blocked: this page is embedded without gamepad permission — open the game link directly in its own tab':GP.name?'Controller connected — '+GP.name.replace(/\(.*?\)/g,'').trim().slice(0,44):'Controller: pair or plug one in, then press any button'}
-addEventListener('gamepadconnected',e=>{GP.idx=e.gamepad.index;GP.name=e.gamepad.id;gpNote()});
+addEventListener('gamepadconnected',e=>{GP.idx=e.gamepad.index;GP.name=e.gamepad.id;gpNote();console.log('[pad] connected: '+e.gamepad.id+' | mapping '+(e.gamepad.mapping||'none')+' | buttons '+e.gamepad.buttons.length+' axes '+e.gamepad.axes.length)});
 addEventListener('gamepaddisconnected',e=>{if(e.gamepad.index===GP.idx){GP.idx=-1;GP.name='';GP.mx=GP.mz=0;gpNote()}});
 function gpPad(){if(GP.off)return null;let l;try{l=navigator.getGamepads?navigator.getGamepads():[]}catch(e){GP.off=1;GP.idx=-1;GP.name='';GP.mx=GP.mz=0;gpNote();return null}let p=l[GP.idx];if(p&&p.connected)return p;for(const q of l)if(q&&q.connected){GP.idx=q.index;GP.name=q.id;gpNote();return q}return null}
 function rumble(sg,wk,ms){if(!S.rum||!GP.recent())return;try{const p=gpPad();if(p&&p.vibrationActuator&&p.vibrationActuator.playEffect)p.vibrationActuator.playEffect('dual-rumble',{duration:ms,strongMagnitude:sg,weakMagnitude:wk}).catch(()=>{})}catch(e){}}
 const dz=(x,d)=>{const a=Math.abs(x);return a<d?0:Math.sign(x)*(a-d)/(1-d)};
 function pollGP(dt){if(!GP)return;const p=gpPad();if(!p){GP.mx=GP.mz=0;return}
 const B=i=>{const b=p.buttons[i];return !!b&&(b.pressed||b.value>.5)},ax=i=>p.axes[i]||0,pr=GP.prev,now=p.buttons.map((_,i)=>B(i)),lx=dz(ax(0),.18),ly=dz(ax(1),.18),rx=dz(ax(2),.14),ry=dz(ax(3),.14);
+/* controllers that do not report the standard layout often send the d-pad as one 'hat' axis (axis 9): turn it into d-pad buttons */
+if(p.mapping!=='standard'&&p.axes.length>9&&p.axes[9]<1.1){const k=Math.round((p.axes[9]+1)*3.5);if(k===0||k===1||k===7)now[12]=true;if(k>=1&&k<=3)now[15]=true;if(k>=3&&k<=5)now[13]=true;if(k>=5&&k<=7)now[14]=true}
+/* ?debug=1 shows which buttons and sticks the page really gets */
+if(GP.dbgN===undefined)GP.dbgN=0;if(GP.dbgN<40){const ch=[];now.forEach((v,i)=>{if(v&&!pr[i])ch.push('button '+i)});p.axes.forEach((v,i)=>{GP.ax=GP.ax||{};if(Math.abs(v)>.5&&!GP.ax[i]){ch.push('axis '+i+' = '+v.toFixed(2));GP.ax[i]=1}else if(Math.abs(v)<.25)GP.ax[i]=0});if(ch.length){GP.dbgN++;console.log('[pad] '+ch.join(', ')+' | mapping '+(p.mapping||'none')+', '+p.buttons.length+' buttons, '+p.axes.length+' axes')}}
 if(now.some(Boolean)||lx||ly||rx||ry)GP.last=Date.now();
 const edge=i=>now[i]&&!pr[i],rel=i=>!now[i]&&pr[i];
 if(CAP){GP.mx=GP.mz=0;if(CAP.s==2)for(let i=0;i<now.length;i++)if(edge(i)){setBind(CAP.a,2,'Pad'+i);CAP=null;kbRender();break}GP.prev=now;return}
