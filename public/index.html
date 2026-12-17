@@ -2470,13 +2470,22 @@ try{ldRender()}catch(e){}}
 /* ====== DEBUG MENU (inside the Test menu, Test Mode only) ======
    Locked with a password, and each feature has its own on/off switch. Both are set in the admin panel > Debug tab.
    The password is checked on the server (/api/cfg name:'debug', check:...). */
-const DBG=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('szdbgf'))||{}}catch(e){}return{ok:0,feat:{},f:o,bhp:+o.bhp>0?Math.min(10000,Math.round(+o.bhp)):100,q:null,logs:[],open:0,auto:0,er:0,fr:0,t0:performance.now(),tu:0,fps:0}})();
+const DBG=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('szdbgf'))||{}}catch(e){}return{ok:0,scope:'',feat:{},f:o,bhp:+o.bhp>0?Math.min(10000,Math.round(+o.bhp)):100,q:null,logs:[],open:0,auto:0,er:0,fr:0,t0:performance.now(),tu:0,fps:0}})();
 const DBG_FEATS=[['hitboxes','Show hitboxes','Wireframe boxes on every bot: red = head, yellow = legs, green = body.'],['bothp','Bot health bars','Health bar and number above each bot.'],['dmglog','Damage log','Lists every hit: body part, damage, distance and health left.'],['stats','Stats overlay','FPS, your position, your gun, and what you are aiming at.'],['onehit','One-hit kills','Every hit kills a bot.'],['immortal','Immortal bots','Bots stop at 1 health and never die.'],['bothpset','Bot health tools','Set bot health, heal all bots, kill all bots.']];
 const dbgSave=()=>{try{localStorage.setItem('szdbgf',JSON.stringify(Object.assign({},DBG.f,{bhp:DBG.bhp})))}catch(e){}};
-const dbgA=()=>!!(DBG.ok&&typeof G!=='undefined'&&G&&G.mode===3&&!(typeof MPO!=='undefined'&&MPO.on));
-const dbgOn=k=>dbgA()&&!!DBG.feat[k]&&!!DBG.f[k];
-const dbgBhp=()=>dbgA()&&DBG.feat.bothpset?DBG.bhp:100;
-async function dbgCheck(code){const r=await fetch('/api/cfg',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'debug',check:code})}),d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||('Server error '+r.status));DBG.ok=1;DBG.feat=d.features||{};try{sessionStorage.setItem('szdbgp',code)}catch(e){}return d}
+const DBG_RISK=['onehit','immortal','bothpset'];/* cheat tools: never active in online games */
+const dbgNet=()=>typeof MPO!=='undefined'&&!!MPO.on;
+/* scope 'test' = Test Mode password (Test Mode only); scope 'player' = admin gave this player access (any game) */
+const dbgA=()=>!!(DBG.ok&&typeof G!=='undefined'&&G&&(DBG.scope==='player'||(G.mode===3&&!dbgNet())));
+const dbgOn=k=>dbgA()&&!!DBG.feat[k]&&!!DBG.f[k]&&!(DBG_RISK.includes(k)&&dbgNet());
+const dbgBhp=()=>dbgA()&&DBG.feat.bothpset&&!dbgNet()?DBG.bhp:100;
+async function dbgCheck(code){const tries=[];
+if(typeof G!=='undefined'&&G&&G.mode===3&&!dbgNet())tries.push(['/api/cfg',{name:'debug',check:code}]);
+if(ACC.base&&ACC.base.dbg&&ACC.tok)tries.push(['/api/account',{a:'dbg',token:ACC.tok,code}]);
+if(!tries.length)tries.push(['/api/cfg',{name:'debug',check:code}]);
+let err=new Error('Could not check the password');
+for(const [u,bd] of tries){try{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(bd)}),d=await r.json().catch(()=>({}));if(r.ok&&d.ok){DBG.ok=1;DBG.scope=d.scope||'test';DBG.feat=d.features||{};try{sessionStorage.setItem('szdbgp',code)}catch(e){}return d}err=new Error(d.error||('Server error '+r.status))}catch(e){err=e}}
+throw err}
 function dbgLog(b,d){const q=DBG.q;DBG.q=null;if(!q||!dbgOn('dmglog'))return;const u=q.object.userData;DBG.logs.push({t:performance.now(),s:(u.head?'HEAD':u.leg?'LEG ':'BODY')+'  -'+Math.round(d)+'   '+q.distance.toFixed(1)+' m   hp '+Math.max(0,Math.ceil(b.hp-d))+'/'+(b.dmx||100)});if(DBG.logs.length>6)DBG.logs.shift()}
 /* per-bot helpers: hitbox wireframes + health bar sprite. Added / removed to match the switches, every frame. */
 function dbgBot(b){const H=dbgOn('hitboxes'),B=dbgOn('bothp');
@@ -2499,6 +2508,9 @@ ds.textContent='FPS '+Math.round(DBG.fps)+'  ('+(DBG.fps?(1000/DBG.fps).toFixed(
 if(L1){const t=now-8000;DBG.logs=DBG.logs.filter(x=>x.t>t);dl.textContent=DBG.logs.map(x=>x.s).join('\n')}else dl.textContent=''}
 function dbgTick(dt,f){if(typeof bots!=='undefined'&&bots)bots.forEach(dbgBot);dbgOv(f)}
 const dbgSync=()=>{try{dbgTick(0,1)}catch(e){console.warn('[debug]',e)}};
+/* debug section in the pause menu of real games, only for players the admin gave debug access (profile.dbg) */
+function dbgReal(ps){if(DBG.ok&&(DBG.scope!=='player'||!(ACC.base&&ACC.base.dbg))){DBG.ok=0;DBG.scope='';DBG.feat={};dbgSync()}
+if(!(ACC.base&&ACC.base.dbg))return;const d=document.createElement('div');d.className='tst';dbgSection(d);ps.append(d)}
 /* the part you see in the Test menu */
 function dbgSection(d){const w=document.createElement('div');w.style.cssText='display:grid;gap:8px;border-top:1px solid #3a444c;padding-top:8px';d.append(w);
 const mk=(c,t)=>{const e=document.createElement('div');e.className=c;if(t)e.textContent=t;return e};
@@ -2507,22 +2519,22 @@ if(!DBG.ok){btn(hc,'Unlock',()=>{DBG.open=!DBG.open;draw()});
 if(DBG.open){const pr=mk('tr'),inp=document.createElement('input');inp.type='password';inp.placeholder='Debug password';inp.autocomplete='off';inp.style.cssText='flex:1;min-width:140px;background:#11161a;color:var(--t);border:1px solid #3a444c;border-radius:3px;padding:8px;font:inherit';const msg=document.createElement('small');msg.className='ti';
 const go=async()=>{const c=inp.value.trim();if(!c)return;msg.textContent='Checking…';try{await dbgCheck(c);DBG.open=1;dbgSync();draw()}catch(e){msg.textContent=e.message}};
 inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')go()};const ub=document.createElement('button');ub.textContent='Unlock';ub.onclick=go;pr.append(inp,ub);w.append(pr,msg);setTimeout(()=>inp.focus(),0)}return}
-btn(hc,DBG.open?'Hide':'Show',()=>{DBG.open=!DBG.open;draw()});btn(hc,'Lock',()=>{DBG.ok=0;DBG.feat={};DBG.open=0;try{sessionStorage.removeItem('szdbgp')}catch(e){}dbgSync();draw()});
+btn(hc,DBG.open?'Hide':'Show',()=>{DBG.open=!DBG.open;draw()});btn(hc,'Lock',()=>{DBG.ok=0;DBG.scope='';DBG.feat={};DBG.open=0;try{sessionStorage.removeItem('szdbgp')}catch(e){}dbgSync();draw()});
 if(!DBG.open)return;
-const on=DBG_FEATS.filter(x=>DBG.feat[x[0]]);
+const on=DBG_FEATS.filter(x=>DBG.feat[x[0]]&&!(DBG_RISK.includes(x[0])&&dbgNet()));
 if(!on.length){const m=mk('ti','No debug features are switched on. The admin can turn them on in the admin panel > Debug.');m.className='ti';w.append(m);return}
 on.forEach(([k,lab,tip])=>{if(k==='bothpset')return;const r=mk('tr'),l=document.createElement('span');l.textContent=lab;l.title=tip;const c=mk('tc'),b=btn(c,'',()=>{DBG.f[k]=DBG.f[k]?0:1;dbgSave();pt();dbgSync()}),pt=()=>{b.textContent=DBG.f[k]?'On':'Off';b.classList.toggle('sel',!!DBG.f[k])};pt();r.append(l,c);w.append(r)});
-if(DBG.feat.bothpset){const r=mk('tr'),l=document.createElement('span');l.textContent='Bot health';l.title='Health each bot gets. Changing it heals all bots to the new value.';const sel=document.createElement('select');[1,10,25,50,100,200,500,1000,5000,10000].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;sel.append(o)});if(![...sel.options].some(o=>+o.value===DBG.bhp)){const o=document.createElement('option');o.value=DBG.bhp;o.textContent=DBG.bhp;sel.append(o)}sel.value=DBG.bhp;
+if(DBG.feat.bothpset&&!dbgNet()){const r=mk('tr'),l=document.createElement('span');l.textContent='Bot health';l.title='Health each bot gets. Changing it heals all bots to the new value.';const sel=document.createElement('select');[1,10,25,50,100,200,500,1000,5000,10000].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;sel.append(o)});if(![...sel.options].some(o=>+o.value===DBG.bhp)){const o=document.createElement('option');o.value=DBG.bhp;o.textContent=DBG.bhp;sel.append(o)}sel.value=DBG.bhp;
 sel.onchange=()=>{DBG.bhp=+sel.value;dbgSave();if(dbgA())bots.forEach(b=>{if(b.alive){b.hp=b.dmx=DBG.bhp}});dbgSync()};r.append(l,sel);w.append(r);
 const ar=mk('tc');ar.style.justifyContent='flex-start';btn(ar,'Heal bots',()=>{if(dbgA())bots.forEach(b=>{if(b.alive)b.hp=b.dmx=DBG.bhp});dbgSync()});btn(ar,'Kill all bots',()=>{if(dbgA())bots.forEach(b=>{if(b.alive)hurt(b,1e9,0)});dbgSync()});w.append(ar)}
-const note=mk('ti','Debug tools only work in Test Mode. Friendly bots can\'t be hit, so use Enemy bots to test shooting.');w.append(note)};
+const note=mk('ti',DBG.scope==='player'?'One-hit kills, immortal bots and bot health only work in offline games. The other tools work in every game.':'Debug tools only work in Test Mode. Friendly bots can\'t be hit, so use Enemy bots to test shooting.');w.append(note)};
 draw();
 if(!DBG.ok&&!DBG.auto){DBG.auto=1;let c='';try{c=sessionStorage.getItem('szdbgp')||''}catch(e){}if(c)dbgCheck(c).then(()=>{dbgSync();draw()}).catch(()=>{try{sessionStorage.removeItem('szdbgp')}catch(e){}})}}
 
 /* ====== TEST MENU: shown in the pause menu (Esc / pause button), ONLY in Test Mode ======
    Map, number of bots and bot type start a fresh test when you press "Restart test". Infinite ammo and "Respawn bots" work straight away. */
-function testPanel(){const ps=$('ps');if(!ps)return;const old=ps.querySelector('.tst');if(old)old.remove();
-if(G&&!G.over&&G.mode!==3){const root=MD['map'+MAPS.indexOf(G.m0)];if(root){const c=document.createElement('div');c.className='tst';c.innerHTML='<h3>Map file</h3>';const t=document.createElement('small');t.className='ti';t.textContent=(LASTMAP&&LASTMAP.size?'Size '+LASTMAP.size+'. ':'')+(root.userData.mi||'');c.append(t);if(G.mo&&!(typeof MPO!=='undefined'&&MPO.on)){const sb=document.createElement('div');sb.className='tc';btn(sb,'Stuck? Move me out',()=>{if(unstick())lock()});c.append(sb)}ps.append(c)}return}
+function testPanel(){const ps=$('ps');if(!ps)return;ps.querySelectorAll('.tst').forEach(e=>e.remove());
+if(G&&!G.over&&G.mode!==3){const root=MD['map'+MAPS.indexOf(G.m0)];if(root){const c=document.createElement('div');c.className='tst';c.innerHTML='<h3>Map file</h3>';const t=document.createElement('small');t.className='ti';t.textContent=(LASTMAP&&LASTMAP.size?'Size '+LASTMAP.size+'. ':'')+(root.userData.mi||'');c.append(t);if(G.mo&&!(typeof MPO!=='undefined'&&MPO.on)){const sb=document.createElement('div');sb.className='tc';btn(sb,'Stuck? Move me out',()=>{if(unstick())lock()});c.append(sb)}ps.append(c)}dbgReal(ps);return}
 if(!G||G.mode!==3||G.over||(typeof MPO!=='undefined'&&MPO.on))return;
 const d=document.createElement('div');d.className='tst';d.innerHTML='<h3>Test settings</h3>';
 const cur0=Math.max(0,MAPS.indexOf(G.m0));let selMap=cur0;
