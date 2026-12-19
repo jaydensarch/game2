@@ -2855,7 +2855,7 @@ function mannCheck(b){if(!b.mw||!b.alive)return;b.mchk=(b.mchk||0)+1;try{b.g.upd
 MPO.state=function(p){if(!MPO.on||!G||G.over||!scene||!p.p)return;const r=MPO.roster[p.i];if(!r||p.i==MPO.id)return;let b=MPO.RP[p.i];const w=WP[p.w]?p.w:'ak';
 if(!b){MPO.mkg=w;MPO.mkn=r.n;MPO.mkl=((MPO.room&&MPO.room.pl&&MPO.room.pl[p.i])||{}).lk;b=mkBot(r.t==MPO.team,1);MPO.mkg=MPO.mkn=MPO.mkl=undefined;b.net=p.i;b.gk=w;b.alive=0;b.x=b.nx=p.p[0];b.y=b.ny=p.p[1];b.z=b.nz=p.p[2];b.yw=b.nyaw=p.p[3];MPO.RP[p.i]=b;if(b.bodyP){const id=p.i;b.bodyP.then(()=>{if(MPO.RP[id]===b){if(b.alive)scene.remove(b.g);delete MPO.RP[id]}})}}
 if(w!=b.gk){b.gk=w;if(b.gun)b.g.remove(b.gun);MPO.mkg=w;addBotGun(b);MPO.mkg=undefined}
-b.nx=p.p[0];b.ny=p.p[1];b.nz=p.p[2];b.nyaw=p.p[3];b.mvf=p.v;b.nln=+p.ln||0;mannCheck(b);
+{const t=performance.now(),dt=(t-(b.pt||0))/1000;if(b.pt&&dt>.02&&dt<.5){b.vx=(p.p[0]-b.nx)/dt;b.vz=(p.p[2]-b.nz)/dt;const sp=Math.hypot(b.vx,b.vz);if(sp>12){b.vx*=12/sp;b.vz*=12/sp}}else{b.vx=b.vz=0}b.pt=t}b.nx=p.p[0];b.ny=p.p[1];b.nz=p.p[2];b.nyaw=p.p[3];b.mvf=p.v;b.nln=+p.ln||0;mannCheck(b);
 if(p.a){if(!b.alive){b.alive=1;b.x=b.nx;b.y=b.ny;b.z=b.nz;b.yw=b.nyaw;scene.add(b.g);try{if(!b.dbg){b.dbg=1;if(b.mw){b.g.updateMatrixWorld(true);const q=skinBox(b.mw),sz=q.getSize(new T.Vector3());let n=0,vis=0;b.mw.traverse(x=>{if(x.isMesh){n++;if(x.visible)vis++}});console.log('[char] remote player body: meshes '+n+' (visible '+vis+'), size '+sz.x.toFixed(2)+' x '+sz.y.toFixed(2)+' x '+sz.z.toFixed(2)+', feet y '+q.min.y.toFixed(2)+' vs player y '+b.y.toFixed(2)+', blocky parts shown '+b.vs.filter(o=>o.visible).length)}else console.log('[char] remote player has NO mannequin body (basic soldier or nothing). blocky parts shown: '+b.vs.filter(o=>o.visible).length)}}catch(e){console.warn('[char] diag',e)}}}else if(b.alive){b.alive=0;scene.remove(b.g)}};
 MPO.foes=()=>Object.values(MPO.RP).filter(b=>b.alive&&!b.ally);
 MPO.hit=function(b,d){MPO.bcast({y:'h',to:b.net,d:Math.round(d)})};
@@ -2869,12 +2869,12 @@ MPO.respawned=function(){MPO.inv=1.5;MPO.lk=null;const c=MPO.spawn[MPO.team];P.y
 MPO.spec=function(){const a=Object.values(MPO.RP).filter(b=>b.alive);return a.find(b=>b.ally)||a[0]||null};
 MPO.gone=function(i){const b=MPO.RP[i];if(b){if(scene)scene.remove(b.g);delete MPO.RP[i]}if(MPO.on)delete MPO.roster[i]};
 MPO.tick=function(dt){if(G.over)return;if(MPO.inv>0&&MPO.inv<1e8)MPO.inv-=dt;
-for(const i in MPO.RP){const b=MPO.RP[i];if(!b.alive)continue;const k=Math.min(1,dt*14);
-if(Math.hypot(b.nx-b.x,b.nz-b.z)>8){b.x=b.nx;b.z=b.nz;b.y=b.ny}else{b.x+=(b.nx-b.x)*k;b.z+=(b.nz-b.z)*k;b.y+=(b.ny-b.y)*k}
+for(const i in MPO.RP){const b=MPO.RP[i];if(!b.alive)continue;const k=Math.min(1,dt*18),ag=Math.min(.15,(performance.now()-(b.pt||0))/1000),tx=b.nx+(b.vx||0)*ag,tz=b.nz+(b.vz||0)*ag;
+if(Math.hypot(b.nx-b.x,b.nz-b.z)>8){b.x=b.nx;b.z=b.nz;b.y=b.ny}else{b.x+=(tx-b.x)*k;b.z+=(tz-b.z)*k;b.y+=(b.ny-b.y)*k}
 let dy=b.nyaw-b.yw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));b.yw+=dy*k;b.g.position.set(b.x,b.y,b.z);b.g.rotation.y=b.yw+Math.PI;b.ln=(b.ln||0)+((b.nln||0)-(b.ln||0))*k;b.g.rotation.z=b.ln*.24;
 if(b.mvf){b.ph+=dt*10.5;b.l1.rotation.x=Math.sin(b.ph)*.7;b.l2.rotation.x=-Math.sin(b.ph)*.7}else b.l1.rotation.x=b.l2.rotation.x=0;
 animBot(b,dt,b.mvf)}
-if((MPO.ts+=dt)>=.1){MPO.ts=0;const f=(v,n)=>Math.round(v*n)/n;MPO.bcast({y:'s',p:[f(P.x,100),f(P.y,100),f(P.z,100),f(P.yaw,1000),f(P.pitch,100)],v:P.moving&&P.dead<=0?1:0,ln:Math.round((P.ln||0)*100)/100,w:P.slot?SEC[L.sec]:PRI[L.pri],a:P.dead>0?0:1})}
+if((MPO.ts+=dt)>=.05){MPO.ts=0;const f=(v,n)=>Math.round(v*n)/n;MPO.bcast({y:'s',p:[f(P.x,100),f(P.y,100),f(P.z,100),f(P.yaw,1000),f(P.pitch,100)],v:P.moving&&P.dead<=0?1:0,ln:Math.round((P.ln||0)*100)/100,w:P.slot?SEC[L.sec]:PRI[L.pri],a:P.dead>0?0:1})}
 if((MPO.fk-=dt)<=0){MPO.fk=.4;const e=$('kf')||Object.assign(document.body.appendChild(document.createElement('div')),{id:'kf'}),now=Date.now(),col=r=>r.t==MPO.team?'#7fd0ff':'#ff8a80';
 e.innerHTML=MPO.feed.filter(x=>now-x.t<6000).map(x=>(x.a?'<span style="color:'+col(x.a)+'">'+esc(x.a.n)+'</span> ▸ ':'')+'<span style="color:'+col(x.v)+'">'+esc(x.v.n)+'</span>').join('<br>')}}
 MPO.mode=function(dt){const mt=MPO.team,lim=MPO.room.lim;G.inf='Online TDM · '+G.m.n+' · You '+MPO.sc[mt]+' – '+MPO.sc[1-mt]+' Enemy · first to '+lim;G.pr='';
