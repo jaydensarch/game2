@@ -1059,6 +1059,23 @@ return{ax,up,s:(lo[1]-lo[0])<(hi[1]-hi[0])?-1:1}}
 /* give every gun mesh its own side-projected UVs so any skin image wraps the gun cleanly, whatever the model's own UV layout is */
 /* gun skins (camo, UV, animated, particles) live in skins.js. These stand-ins keep the game running if that file fails to load. */
 if(typeof window.skinInfo!=='function'){window.skinInfo=x=>[String(x.name||''),'#888',x.url,x.key];window.bakeUV=()=>{};window.gunSkinMat=o=>o.clone();window.skinFxInit=()=>{}}
+/* Finds the gun's real pistol grip (shooting hand) and a spot on its handguard (support hand) from the shape of the model: the lowest point of the gun at every position front-to-back.
+   The grip and the magazine are the two places that hang down; the rearmost one is the grip. (Before, the shooting hand was guessed at a fixed 40% from the back, which is
+   too far forward on most rifles, so both hands ended up on the front half of the gun.) Returns null when the shape is not clear, and the old guess is used. */
+function gripPts(fm,GB,keepL){const zr=GB.max.z,zf=GB.min.z,L=zr-zf,H=GB.max.y-GB.min.y;if(!(L>.2&&H>.02))return null;const N=48,lo=new Array(N).fill(NaN),v=new T.Vector3();fm.updateMatrixWorld(true);
+fm.traverse(x=>{if(!x.isMesh||!x.geometry||!x.geometry.attributes.position)return;const a=x.geometry.attributes.position,st=Math.max(1,Math.floor(a.count/8000));for(let i=0;i<a.count;i+=st){v.fromBufferAttribute(a,i).applyMatrix4(x.matrixWorld);const b=Math.min(N-1,Math.max(0,Math.floor((zr-v.z)/L*N)));if(!(v.y>=lo[b]))lo[b]=v.y}});
+let last=NaN;for(let i=0;i<N;i++){if(!isNaN(lo[i]))last=lo[i];else if(!isNaN(last))lo[i]=last}last=NaN;for(let i=N-1;i>=0;i--){if(!isNaN(lo[i]))last=lo[i];else if(!isNaN(last))lo[i]=last}
+if(lo.some(isNaN))return null;
+const bz=i=>zr-(i+.5)*L/N,bi=z=>Math.min(N-1,Math.max(0,Math.floor((zr-z)/L*N)));
+const sl=lo.slice(Math.floor(N*.6),Math.floor(N*.9)).sort((p,q)=>p-q),base=sl[sl.length>>1],thr=base-.2*H,seg=[],E=Math.floor(N*.75);let s0=-1;
+for(let i=Math.floor(N*.05);i<=E;i++){const on=lo[i]<thr;if(on&&s0<0)s0=i;if((!on||i==E)&&s0>=0){seg.push([s0,on?i:i-1]);s0=-1}}
+if(!seg.length)return null;
+const g1=seg[0],i0=g1[0],i1=(g1[1]-g1[0]>8)?g1[0]+3:g1[1];let m=lo[i0];for(let i=i0;i<=i1;i++)if(lo[i]<m)m=lo[i];
+const xm=(GB.min.x+GB.max.x)/2,r=new T.Vector3(xm,m+(base-m)*.5,(bz(i0)+bz(i1))/2+.025);
+let l=null;if(!keepL){let zl=Math.max(r.z-Math.min(.38,Math.max(.24,.26*L+.08)),zf+L*.15);
+if(bi(zl)>=i0&&bi(zl)<=g1[1]&&bi(zl)>i1)zl=bz(g1[1])-.03;for(let q=1;q<seg.length;q++){const za=bz(seg[q][0])+L/N/2,zb=bz(seg[q][1])-L/N/2;if(zl<=za&&zl>=zb)zl=zb-.03}
+zl=Math.max(zl,zf+L*.1);l=new T.Vector3(xm,lo[bi(zl)]-.05,zl)}
+return{r,l}}
 /* where on a gun model the optic / muzzle / magazine / grip belong (model space) */
 function gunAnchors(o,I,bb){const mn=[bb.min.x,bb.min.y,bb.min.z],mx=[bb.max.x,bb.max.y,bb.max.z],wd=3-I.ax-I.up,Q=[],v=new T.Vector3();o.updateMatrixWorld(true);
 o.traverse(x=>{if(!x.isMesh||!x.geometry||!x.geometry.attributes.position)return;const a=x.geometry.attributes.position,st=Math.max(1,Math.floor(a.count/6000));for(let i=0;i<a.count;i+=st){v.fromBufferAttribute(a,i).applyMatrix4(x.matrixWorld);Q.push([v.getComponent(I.ax),v.getComponent(I.up)])}});
@@ -2479,9 +2496,9 @@ function makeGun(gk,pv){const g=new T.Group(),w=WP[gk],l=w.l,a=GN(gk),si=skinIdx
 const bx=(x,y,z,aw,b,c,m)=>{const o=new T.Mesh(new T.BoxGeometry(aw,b,c),m);o.position.set(x,y,z);g.add(o);return o};
 bx(0,0,-l/2,.07,.1,l,sk);bx(0,.01,-l-.1,.03,.03,.2,dk);bx(0,-.1,-.04,.05,.12,.06,dk);bx(0,-.09,-l*.55,.05,.12,.08,dk).userData.mag=1;
 g.fl=gvMakeFlash(g);
-let GB=null,A={opt:new T.Vector3(0,.05,-l*.4),muz:new T.Vector3(0,.01,-l-.2),mag:new T.Vector3(0,-.15,-l*.55),grip:new T.Vector3(0,-.05,-l*.85)};
-if(MD[gk]){g.children.forEach(c=>{if(c!==g.fl)c.visible=false});const fm=fitModel(MD[gk],l+.3,1,gk);g.add(fm);GB=new T.Box3().setFromObject(fm);if(fm.userData.anch)A=fm.userData.anch}
-A.len=l+.3;const R=addAtt(g,a,A);{const mk=new T.Object3D();mk.position.set(R.x,R.y,R.z);g.add(mk);R.mk=mk}{const L2=GB?GB.max.z-GB.min.z:l;g.hp={r:GB?new T.Vector3((GB.min.x+GB.max.x)/2,GB.min.y+(GB.max.y-GB.min.y)*.3,GB.max.z-L2*(l<.32?.2:l<.45?.3:.4)):new T.Vector3(0,-.105,-.045),l:new T.Vector3(A.grip.x,A.grip.y-.05,A.grip.z)};/* PISTOLS / short guns have no foregrip: the support hand cups the bottom of the grip, just under and ahead of the shooting hand */if(l<.45){const r=g.hp.r;g.hp.l.set(r.x-.014,GB?Math.max(GB.min.y-.02,r.y-.05):r.y-.045,r.z-.022)}}if(GB&&gk.slice(0,2)=='x_'){g.hp.l.clamp(GB.min,GB.max);g.hp.r.clamp(GB.min,GB.max)}g.cust=gk.slice(0,2)=='x_';g.len=l+.3;g.sg=R;g.fl.position.set(A.muz.x,A.muz.y,A.muz.z-(a.muz>=4?(R.mz?R.mz+.04:.15):[.15,.37,.19,.2][a.muz||0]));if(!pv&&!addRig(g))addArms(g,gk,A,a,GB);return g}
+let GFM=null,GB=null,A={opt:new T.Vector3(0,.05,-l*.4),muz:new T.Vector3(0,.01,-l-.2),mag:new T.Vector3(0,-.15,-l*.55),grip:new T.Vector3(0,-.05,-l*.85)};
+if(MD[gk]){g.children.forEach(c=>{if(c!==g.fl)c.visible=false});const fm=fitModel(MD[gk],l+.3,1,gk);g.add(fm);GFM=fm;GB=new T.Box3().setFromObject(fm);if(fm.userData.anch)A=fm.userData.anch}
+A.len=l+.3;const R=addAtt(g,a,A);{const mk=new T.Object3D();mk.position.set(R.x,R.y,R.z);g.add(mk);R.mk=mk}{const L2=GB?GB.max.z-GB.min.z:l;g.hp={r:GB?new T.Vector3((GB.min.x+GB.max.x)/2,GB.min.y+(GB.max.y-GB.min.y)*.3,GB.max.z-L2*(l<.32?.2:l<.45?.3:.4)):new T.Vector3(0,-.105,-.045),l:new T.Vector3(A.grip.x,A.grip.y-.05,A.grip.z)};/* PISTOLS / short guns have no foregrip: the support hand cups the bottom of the grip, just under and ahead of the shooting hand */if(l<.45){const r=g.hp.r;g.hp.l.set(r.x-.014,GB?Math.max(GB.min.y-.02,r.y-.05):r.y-.045,r.z-.022)}}if(GFM&&l>=.45){try{const q=gripPts(GFM,GB,a.grip>=1);if(q){g.hp.r.copy(q.r);if(q.l)g.hp.l.copy(q.l);console.log('[arms] '+gk+': grip found at',q.r.toArray().map(n=>+n.toFixed(3)),'| support hand at',g.hp.l.toArray().map(n=>+n.toFixed(3)))}else console.log('[arms] '+gk+': grip shape not clear, using the default hand points')}catch(e){console.warn('[arms] grip search failed',e)}}if(GB&&gk.slice(0,2)=='x_'){g.hp.l.clamp(GB.min,GB.max);g.hp.r.clamp(GB.min,GB.max)}g.cust=gk.slice(0,2)=='x_';g.len=l+.3;g.sg=R;g.fl.position.set(A.muz.x,A.muz.y,A.muz.z-(a.muz>=4?(R.mz?R.mz+.04:.15):[.15,.37,.19,.2][a.muz||0]));if(!pv&&!addRig(g))addArms(g,gk,A,a,GB);return g}
 function buildVM(){if(vm)vmS.remove(vm);vm=makeGun(P.slot?secKey():PRI[L.pri]);{const H=vm.hip||HIP;vm.position.set(H[0],H[1],H[2])}vmS.add(vm);try{ren.compile(vmS,vmC)}catch(e){}try{gaWarm()}catch(e){}skinFxInit(vm,P.slot?secKey():PRI[L.pri]);if(vm.act)vm.act('draw')}
 /* aim down sights: slide the gun so the sight sits on the centre of the screen, then (for 3x+ optics) switch to a scope view */
 const ADSP=new T.Vector3(),ADSV=new T.Vector3(),ADSQ=new T.Quaternion(),ADSR=new T.Quaternion();
