@@ -594,7 +594,7 @@ const CON=DEVC=='console'||(!DEVC&&/Xbox|PlayStation|Nintendo/i.test(navigator.u
 /* model cache: service worker keeps downloaded models on the device (see sw.js) */try{if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('/sw.js').catch(()=>{});if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}}catch(e){}
 const touchOn=()=>S.tc==1||(!S.tc&&TOUCHDEV);
 const WP={ak:{n:'AK-47',d:30,r:100,m:30,a:1,sp:.02,rc:.012,l:.6},m4:{n:'M4A4',d:26,r:85,m:30,a:1,sp:.015,rc:.009,l:.56},awp:{n:'AWP',d:115,r:1300,m:5,a:0,sp:.002,rc:.04,zm:3,l:.9},mp9:{n:'MP9',d:17,r:65,m:30,a:1,sp:.03,rc:.006,l:.4},gl:{n:'Glock-18',d:20,r:140,m:20,a:0,sp:.02,rc:.01,l:.28},de:{n:'Desert Eagle',d:55,r:400,m:7,a:0,sp:.012,rc:.03,l:.34}};
-const PRI=['ak','m4','awp','mp9'],SEC=['gl','de'],MODES=['Siege Bomb','Team Deathmatch','Hostage Rescue','Test Mode'];const PRI0=[],SEC0=[];let SPEC=new Set(),GSIG='';/* all guns / special (admin-restricted) guns; PRI and SEC hold only what this player may use */
+const PRI=['ak','m4','awp','mp9'],SEC=['gl','de'],MODES=['Siege Bomb','Team Deathmatch','Hostage Rescue','Test Mode'];const PRI0=[],SEC0=[];let SPEC=new Set(),GSIG='',GLV={};/* GLV = gun unlock levels from admin > Gun levels: {gunId:level}. No entry = open to everyone. A player gets a gun at that level, or earlier if the admin unlocked it for them. */const gunLv=()=>{const b=typeof ACC!=='undefined'&&ACC.base;return (b&&+b.level)||1},gunOk=k=>{const n=GLV[k];if(!n)return true;const b=typeof ACC!=='undefined'&&ACC.base;return gunLv()>=n||!!(b&&Array.isArray(b.guns)&&b.guns.includes(k))},gunSig=()=>{const b=typeof ACC!=='undefined'&&ACC.base;return Object.keys(GLV).map(k=>k+':'+GLV[k]).join()+'|'+gunLv()+'|'+((b&&b.guns)||[]).join()};/* all guns / special (admin-restricted) guns; PRI and SEC hold only what this player may use */
 const SK=[['Default','#666'],['Crimson','#c0392b'],['Gold','#d4a017'],['Neon','#00e5c0'],['Forest','#3f6b2f'],['Ice','#7ec8e3'],['Purple Haze','#8e44ad']];
 const ATT={sight:[['Iron Sights',{z:1.3}],['Red Dot',{z:1.7,sp:.9}],['4x Scope',{z:3.5,sp:.8}]],muz:[['No Muzzle',{}],['Suppressor',{rc:.85,d:.92,vol:.3}],['Compensator',{rc:.55}],['Flash Hider',{sp:.85}]],mag:[['Standard Mag',{}],['Extended Mag',{m:1.5}]],grip:[['No Grip',{}],['Vertical Grip',{sp:.8}],['Angled Grip',{rc:.8,sp:.92}]]};
 const MAPS=[
@@ -805,7 +805,7 @@ const gv={},cust=[];gk.forEach((k,i)=>{const gc=(m.gunCfg||{})[k]||{},id=gc.asNe
 const BIN=['ak','m4','awp','mp9','gl','de'];BIN.forEach(id=>applyGunOverride(id,(m.gunCfg||{})[id]||{}));
 /* any other gun that was uploaded becomes a gun of its own (stats come from its class unless set in admin > Guns) */
 cust.sort((a,b)=>a[0]<b[0]?-1:1).forEach(([cid,k,gc,i])=>{const cl=GPRE[gc.cls]?gc.cls:gcls(k),p=GPRE[cl],has=v=>v!==undefined&&v!==null&&v!==''&&isFinite(+v),w={n:String(gc.n||k.replace(/[-_]+/g,' ')).trim().slice(0,24)||cid,d:has(gc.d)?+gc.d:p.d,r:has(gc.rpm)&&+gc.rpm>0?60000/+gc.rpm:p.r,m:has(gc.m)?Math.max(1,Math.round(+gc.m)):p.m,a:gc.a===undefined||gc.a===null?p.a:(gc.a?1:0),sp:has(gc.sp)?+gc.sp:p.sp,rc:has(gc.rc)?+gc.rc:p.rc,l:has(gc.l)&&+gc.l>0?+gc.l:p.l},zm=has(gc.zm)?(+gc.zm>1?+gc.zm:0):(p.zm||0);if(zm)w.zm=zm;if(cl=='shotgun'){w.pl=has(gc.pl)?Math.max(1,Math.min(30,Math.round(+gc.pl))):p.pl;w.fo=has(gc.fo)&&+gc.fo>0?+gc.fo:p.fo}WP[cid]=w;CLS[cid]=GCL[cl];MD[cid]=gr[i];const sl=gc.slot=='sec'||gc.slot=='pri'?gc.slot:(cl=='pistol'?'sec':'pri'),ar=sl=='sec'?SEC:PRI;if(!ar.includes(cid))ar.push(cid)});
-PRI0.length=0;PRI0.push(...PRI);SEC0.length=0;SEC0.push(...SEC);SPEC=new Set(Array.isArray(m.special)?m.special:[]);{const g=(typeof ACC!=='undefined'&&ACC.base&&ACC.base.guns)||[],ok=k=>!SPEC.has(k)||g.includes(k),a=PRI.filter(ok),b=SEC.filter(ok);PRI.length=0;PRI.push(...a);SEC.length=0;SEC.push(...b);GSIG=[...SPEC].join()+'|'+g.join()}
+PRI0.length=0;PRI0.push(...PRI);SEC0.length=0;SEC0.push(...SEC);SPEC=new Set();GLV={};if(m.gunLevels&&typeof m.gunLevels=='object')for(const k in m.gunLevels){const n=Math.floor(+m.gunLevels[k]);if(n>1)GLV[k]=Math.min(100,n)}{const a=PRI.filter(gunOk),b=SEC.filter(gunOk);PRI.length=0;PRI.push(...a);SEC.length=0;SEC.push(...b);GSIG=gunSig()}
 if(WANTG.p&&PRI.includes(WANTG.p))L.pri=PRI.indexOf(WANTG.p);if(WANTG.s&&SEC.includes(WANTG.s))L.sec=SEC.indexOf(WANTG.s);if(!(L.pri>=0&&L.pri<PRI.length))L.pri=0;if(!(L.sec>=0&&L.sec<SEC.length))L.sec=0;GREG=1;SLOTS.splice(0,SLOTS.length,...PRI.concat(SEC).map(k=>[k,WP[k].n+' (gun)']),['char','Character'],...MAPS.map((mm,i)=>['map'+i,mm.n+' (map)']));
 MD.chars=[];cr.forEach(g=>{if(g)MD.chars.push(g);else bad++});
 const ms=[];m.maps.forEach((x,i)=>{if(mr[i])ms.push([x,mr[i]]);else bad++});
@@ -2614,10 +2614,10 @@ const applyRes=()=>{const r=touchOn()?[.5,.75,1][S.rqi==null?1:S.rqi]:LITE?RSC()
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement)go();else{clr();if(G&&!G.over&&running){running=false;show('ps')}}});
 document.addEventListener('pointerlockerror',()=>{if(G&&!G.over)go()});
 
-/* ====== SPECIAL GUNS: guns the admin marked as special (admin > Gun access) only show up for the players it lists ====== */
-function gunSync(){if(!GREG)return;const g=(ACC.base&&ACC.base.guns)||[],sig=[...SPEC].join()+'|'+g.join();if(sig===GSIG)return;GSIG=sig;
-const cp=PRI[L.pri],cs=SEC[L.sec],ok=k=>!SPEC.has(k)||g.includes(k);
-PRI.length=0;PRI.push(...PRI0.filter(ok));SEC.length=0;SEC.push(...SEC0.filter(ok));
+/* ====== GUN LEVELS: guns the admin gave an unlock level (admin > Gun levels) show up once the player reaches that level ====== */
+function gunSync(){if(!GREG)return;const sig=gunSig();if(sig===GSIG)return;GSIG=sig;
+const cp=PRI[L.pri],cs=SEC[L.sec];
+PRI.length=0;PRI.push(...PRI0.filter(gunOk));SEC.length=0;SEC.push(...SEC0.filter(gunOk));
 L.pri=Math.max(0,PRI.indexOf(cp));L.sec=Math.max(0,SEC.indexOf(cs));
 try{ldRender()}catch(e){}}
 /* ====== DEBUG MENU (inside the Test menu, Test Mode only) ======
