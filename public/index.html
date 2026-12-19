@@ -271,6 +271,7 @@ button.wtile b{display:block;font-size:23px;font-weight:800;letter-spacing:.05em
 button.wtile:hover{transform:translateY(-3px);border-color:#8b9298;background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.04))}
 button.wtile.on{background:var(--w);color:#0b0d10;border-color:#fff}button.wtile.on small,button.wtile.on .wt-bars span{color:#555}button.wtile.on .wt-bars i{background:#c8ccd0}button.wtile.on .wt-bars u{background:#0b0d10}
 button.wtile.lk{opacity:.5;cursor:not-allowed}button.wtile.lk:hover{transform:none;border-color:#30363c}
+button.ptile .pic:has(img){width:58px;height:62px;background:none;border:0}.pic img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}button.ptile.on .pic:has(img){background:none}button.ptile.lk .pic img{filter:grayscale(.8) drop-shadow(0 2px 4px rgba(0,0,0,.6))}
 .plock{display:flex;flex-direction:column;gap:4px;padding:16px 20px;margin-bottom:18px;border:1px solid var(--a);background:rgba(255,255,255,.05)}.plock b{font-size:18px;letter-spacing:.14em;text-transform:uppercase;color:#fff}.plock span{font-size:13px;color:#aeb4ba;letter-spacing:.04em}.pcols.dim{opacity:.45}
 .pcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;align-items:start}.pcol{display:grid;gap:9px}
 .phead{padding:0 2px 10px;border-bottom:2px solid #30363c;margin-bottom:4px}.phead small{display:block;font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--a)}.phead b{display:block;font-size:22px;letter-spacing:.08em;text-transform:uppercase;color:#fff;margin-top:4px}
@@ -657,21 +658,22 @@ let L={mode:0,pri:0,sec:0,sight:0,muz:0,mag:0,grip:0,skin:0},S={sens:1,fov:75,bo
 try{const j=JSON.parse(localStorage.getItem('sz'));if(j){Object.assign(L,j.L);Object.assign(S,j.S);if(j.KB)for(const a in KDEF)if(Array.isArray(j.KB[a]))KB[a]=[j.KB[a][0]||'',j.KB[a][1]||'',j.KB[a][2]===undefined?KDEF[a][2]:(j.KB[a][2]||'')]}}catch(e){}
 L.gsn=L.gsn||{};L.at=L.at||{};
 /* ====== PERKS (three slots, pick one per slot, like a class in Call of Duty) ======
-   To add a perk later: add one line to the right slot below ({id,n:name,d:description,i:icon,lvl:level needed (optional)}),
+   To add a perk later: add one line to the right slot below ({id,img:'/perks/file.webp' (icon picture),n:name,d:description,i:emoji used if there is no picture,lvl:level needed (optional)}),
+   spare icons already in public/perks: radar.webp, boot.webp, shield.webp,
    then give it an effect where PKH('id') is checked in the game code (search for PKH). */
 const PERKS=[
 {slot:'Perk 1',items:[
- {id:'lw',n:'Lightweight',d:'Move 8% faster.',i:'\u{1F3C3}'},
- {id:'sc',n:'Scavenger',d:'Both guns are fully reloaded when you get a kill.',i:'\u{1F4E6}'},
- {id:'fh',n:'Fast Hands',d:'Reload 33% faster.',i:'\u270B'}]},
+ {id:'lw',img:'/perks/lightweight.webp',n:'Lightweight',d:'Move 8% faster.',i:'\u{1F3C3}'},
+ {id:'sc',img:'/perks/scavenger.webp',n:'Scavenger',d:'Both guns are fully reloaded when you get a kill.',i:'\u{1F4E6}'},
+ {id:'fh',img:'/perks/fast-hands.webp',n:'Fast Hands',d:'Reload 33% faster.',i:'\u270B'}]},
 {slot:'Perk 2',items:[
- {id:'jg',n:'Juggernaut',d:'Start with 120 health instead of 100.',i:'\u{1F6E1}'},
- {id:'qd',n:'Quickdraw',d:'Aim down sights 50% faster.',i:'\u{1F3AF}'},
- {id:'sa',n:'Steady Aim',d:'25% less bullet spread.',i:'\u{1F441}'}]},
+ {id:'jg',img:'/perks/juggernaut.webp',n:'Juggernaut',d:'Start with 120 health instead of 100.',i:'\u{1F6E1}'},
+ {id:'qd',img:'/perks/quickdraw.webp',n:'Quickdraw',d:'Aim down sights 50% faster.',i:'\u{1F3AF}'},
+ {id:'sa',img:'/perks/steady-aim.webp',n:'Steady Aim',d:'25% less bullet spread.',i:'\u{1F441}'}]},
 {slot:'Perk 3',items:[
- {id:'sw',n:'Second Wind',d:'Heal 25 health on every kill.',i:'\u2764'},
- {id:'hh',n:'Heavy Hitter',d:'Your bullets do 10% more damage.',i:'\u{1F4A5}'},
- {id:'ok',n:'Overkill',d:'Carry two primary weapons. Your secondary slot can hold any primary gun.',i:'\u{1F52B}'}]}];
+ {id:'sw',img:'/perks/second-wind.webp',n:'Second Wind',d:'Heal 25 health on every kill.',i:'\u2764'},
+ {id:'hh',img:'/perks/heavy-hitter.webp',n:'Heavy Hitter',d:'Your bullets do 10% more damage.',i:'\u{1F4A5}'},
+ {id:'ok',img:'/perks/overkill.webp',n:'Overkill',d:'Carry two primary weapons. Your secondary slot can hold any primary gun.',i:'\u{1F52B}'}]}];
 L.perks=Array.isArray(L.perks)?L.perks.slice(0,3):[];while(L.perks.length<3)L.perks.push('');L.perks=L.perks.map((id,i)=>PERKS[i].items.some(p=>p.id==id)?id:'');/* drops perks that were removed */
 const PERK_LVL=10,/* the whole perk section unlocks at this player level */perkOpen=()=>gunLv()>=PERK_LVL,
 PKH=id=>perkOpen()&&Array.isArray(L.perks)&&L.perks.includes(id),PKMAX=()=>PKH('jg')?120:100,PKD=()=>PKH('hh')?1.1:1,
@@ -1942,7 +1944,7 @@ if(perksView){
  const cols=h('div','pcols'+(perkOpen()?'':' dim'));
  PERKS.forEach((grp,i)=>{const c=perkOf(i),col=h('div','pcol');col.append(h('div','phead',`<small>${grp.slot}</small><b>${c?esc(c.n):'None selected'}</b>`));
   const none=h('button','ptile'+(!L.perks[i]?' on':''),`<span class="pic">\u2205</span><div><b>None</b><small>Leave this slot empty</small></div>`);none.onclick=()=>{if(!perkOpen())return;L.perks[i]='';save();ldRender()};col.append(none);
-  grp.items.forEach(p=>{const lk=!perkOpen()||(p.lvl&&p.lvl>lvNow),o=h('button','ptile'+(L.perks[i]==p.id?' on':'')+(lk?' lk':''),`<span class="pic">${p.i}</span><div><b>${esc(p.n)}</b><small>${lk&&p.lvl&&perkOpen()?'\uD83D\uDD12 Unlocks at level '+p.lvl:esc(p.d)}</small></div>`);o.onclick=()=>{if(lk)return;L.perks[i]=p.id;save();ldRender()};col.append(o)});cols.append(col)});
+  grp.items.forEach(p=>{const lk=!perkOpen()||(p.lvl&&p.lvl>lvNow),o=h('button','ptile'+(L.perks[i]==p.id?' on':'')+(lk?' lk':''),`<span class="pic">${p.img?'<img src="'+esc(p.img)+'" alt="" draggable="false">':p.i}</span><div><b>${esc(p.n)}</b><small>${lk&&p.lvl&&perkOpen()?'\uD83D\uDD12 Unlocks at level '+p.lvl:esc(p.d)}</small></div>`);o.onclick=()=>{if(lk)return;L.perks[i]=p.id;save();ldRender()};col.append(o)});cols.append(col)});
  scroll.append(cols);main.append(scroll);foot.append(h('span','','Choose one perk in each column'));
 }else{
  /* WEAPONS: class tabs (Assault Rifle, SMG, ...) + weapon tiles; right side = preview, stats and gunsmith */
