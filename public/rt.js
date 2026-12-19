@@ -26,7 +26,10 @@ window.SZRT=function(base){
       presenceState:()=>st,
       track(s){last=s;tx({t:'track',s});return Promise.resolve('ok')},
       untrack(){last=null;tx({t:'track',s:null});return Promise.resolve('ok')},
-      send(m){if(m&&m.type==='broadcast'){const t=Date.now()/1000|0;if(t!==tick){tick=t;n=0}if(++n<=30)tx({t:'bc',e:m.event,p:m.payload})}return Promise.resolve('ok')},
+      send(m){if(m&&m.type==='broadcast'){const t=Date.now()/1000|0;if(t!==tick){tick=t;n=0}
+        /* hits, kills and match control must never be dropped (before, a busy second of shooting used up the 30-message limit and they were lost, so players disagreed about who was alive). Only movement and tracer packets are limited. */
+        const y=m.payload&&m.payload.y,crit=y==='h'||y==='k'||y==='start'||y==='rq'||y==='lb';
+        if(crit||++n<=90)tx({t:'bc',e:m.event,p:m.payload})}return Promise.resolve('ok')},
       unsubscribe(){closed=true;all.delete(ch);try{ws&&ws.close()}catch(_){}}
     };
     all.add(ch);return ch;
