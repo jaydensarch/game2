@@ -246,6 +246,39 @@ button.opt.lk{opacity:.45;cursor:not-allowed}button.opt.lk:hover{transform:none;
 button.perkc{justify-content:flex-start;gap:14px;text-transform:none}button.perkc small{display:block;font-size:12px;letter-spacing:.02em;margin-top:3px;color:#9aa1a7;text-transform:none}button.perkc.on small{color:#444}
 button.perkc b{text-transform:uppercase}.pic{flex:none;width:44px;height:44px;display:grid;place-items:center;font-size:24px;background:rgba(255,255,255,.08);border:1px solid #3a4148}button.perkc.on .pic{background:#0b0d10;color:#fff}
 .nomatch{padding:24px;text-align:center;color:#7f868c;font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+/* ---- Modern Warfare style loadout ---- */
+.ld{grid-template-columns:minmax(0,1fr) 470px;grid-template-rows:auto auto minmax(0,1fr) auto}.ld.perks{grid-template-columns:minmax(0,1fr)}
+.ld-top{grid-column:1/-1;grid-row:1;align-items:center;justify-content:space-between;gap:30px;padding:0 30px}
+.ld-strip{grid-column:1/-1;grid-row:2;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 30px;border-bottom:1px solid #262c32;background:rgba(0,0,0,.25)}
+.ld-main{grid-column:1;grid-row:3;min-height:0;display:flex;flex-direction:column}.ld-main .lscroll{flex:1;overflow:auto;padding:22px 30px}
+.ld .ld-right{grid-column:2;grid-row:3;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.ld-foot{grid-column:1/-1;grid-row:4}
+.ld-top h2{font-size:22px}
+.mtabs{display:flex;gap:4px;margin-left:auto}
+button.mtab{margin:0;border:0;border-bottom:4px solid transparent;border-radius:0;background:transparent;color:#8b9298;padding:14px 28px 10px;text-align:left;transition:color .15s,border-color .15s,background .15s}
+button.mtab b{display:block;font-size:16px;letter-spacing:.22em;text-transform:uppercase}button.mtab small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;margin-top:3px;color:#6d747a}
+button.mtab:hover{color:#fff;background:rgba(255,255,255,.06)}button.mtab.on{color:#fff;border-bottom-color:var(--a);background:rgba(255,255,255,.07)}button.mtab.on small{color:var(--a)}
+.ctabs{display:flex;gap:2px;flex-wrap:wrap}
+button.ctab{margin:0;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:#8b9298;padding:13px 16px 10px;font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;transition:color .15s,background .15s}
+button.ctab em{font-style:normal;margin-left:7px;font-size:11px;color:#6d747a}button.ctab:hover{color:#fff;background:rgba(255,255,255,.06)}button.ctab.on{color:#fff;border-bottom-color:var(--a)}button.ctab.on em{color:var(--a)}
+.ld-strip .lsearch{width:260px;flex:none}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+button.wtile{margin:0;position:relative;text-align:left;border:1px solid #30363c;border-radius:0;background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));color:#e3e5e7;padding:14px 16px 16px;min-height:150px;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,0 100%);transition:transform .15s,background .15s,border-color .15s}
+button.wtile .wt-top{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:16px}button.wtile small{font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:#8b9298}
+button.wtile em{font-style:normal;font-size:10px;letter-spacing:.16em;text-transform:uppercase;background:var(--a);color:#0b0d10;padding:2px 7px;font-weight:800}button.wtile em.lkb{background:#3a4148;color:#fff}
+button.wtile b{display:block;font-size:23px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;margin:12px 0 12px}
+.wt-bars{display:grid;gap:5px}.wt-bars div{display:grid;grid-template-columns:70px 1fr;gap:8px;align-items:center}.wt-bars span{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:#8b9298}.wt-bars i{display:block;height:4px;background:#252b31}.wt-bars u{display:block;height:100%;background:#cfd3d6}
+button.wtile:hover{transform:translateY(-3px);border-color:#8b9298;background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.04))}
+button.wtile.on{background:var(--w);color:#0b0d10;border-color:#fff}button.wtile.on small,button.wtile.on .wt-bars span{color:#555}button.wtile.on .wt-bars i{background:#c8ccd0}button.wtile.on .wt-bars u{background:#0b0d10}
+button.wtile.lk{opacity:.5;cursor:not-allowed}button.wtile.lk:hover{transform:none;border-color:#30363c}
+.pcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;align-items:start}.pcol{display:grid;gap:9px}
+.phead{padding:0 2px 10px;border-bottom:2px solid #30363c;margin-bottom:4px}.phead small{display:block;font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--a)}.phead b{display:block;font-size:22px;letter-spacing:.08em;text-transform:uppercase;color:#fff;margin-top:4px}
+button.ptile{margin:0;display:flex;align-items:center;gap:14px;text-align:left;width:100%;border:1px solid #30363c;border-radius:0;background:rgba(255,255,255,.05);color:#e3e5e7;padding:12px 14px;transition:transform .15s,background .15s}
+button.ptile b{display:block;font-size:16px;letter-spacing:.07em;text-transform:uppercase}button.ptile small{display:block;font-size:12px;margin-top:3px;color:#9aa1a7;letter-spacing:.02em}
+button.ptile:hover{background:rgba(255,255,255,.14);transform:translateX(5px)}button.ptile.on{background:var(--w);color:#0b0d10;border-color:#fff}button.ptile.on small{color:#444}button.ptile.on .pic{background:#0b0d10;color:#fff}button.ptile.lk{opacity:.45;cursor:not-allowed}
+.ld-right #pvbox{flex:none;height:250px;min-height:0}.ld-right .wname{padding:0 22px}.ld-right .wname b{font-size:28px}.ld-right .stats{padding:8px 22px 12px;max-width:none;gap:6px}.ld-right .stat{grid-template-columns:96px 1fr 30px}
+.ld-right .lbody.lscroll2{flex:1;min-height:0}
+@media(max-width:900px){.ld.perks,.ld{grid-template-columns:1fr}.ld-top,.ld-strip,.ld-main,.ld .ld-right,.ld-foot{grid-column:1;grid-row:auto}.pcols{grid-template-columns:1fr}.ld-top{flex-wrap:wrap;padding:8px 14px}.mtabs{margin:0;flex-wrap:wrap}.ld-strip{flex-wrap:wrap;padding:0 14px}.ld-strip .lsearch{width:100%}}
 @media(max-width:900px){.mm-modes,.mm-right p{justify-content:flex-start;text-align:left}
 #ld{overflow:auto}.ld{display:block;min-height:100%}.ld-left{flex-direction:row;overflow:auto}.slot{flex:1;min-width:200px}#pvbox{height:260px;flex:none}.ld-right{border-left:0;border-top:1px solid #262c32}.lbody{max-height:none}}
  
@@ -1884,53 +1917,51 @@ if(t=='play'){modeRender();if(MNU.pt&&!MPO.room&&!MPO.lob)MPO.open()}
 else if(t=='ld'||t=='sk'){LD.tab=t=='sk'?2:0;if(t=='sk')LD.pk=-1;ldRender()}
 else if(t=='st')stRender();else if(t=='ch'){if(CHV.b){CHV.spin.remove(CHV.b.g);freeBot(CHV.b);CHV.b=null}chRender()}else if(t=='shop')shopRender()};
 function openLoadout(t){MNU.go(t==2?'sk':'ld')}
-function ldRender(){const root=$('ld');if(!root)return;const old=root.querySelector('.lbody'),sy=old?old.scrollTop:0,ks=[PRI[L.pri],SEC[L.sec]],gk=ks[LD.slot];root.innerHTML='';
+function ldRender(){const root=$('ld');if(!root)return;const old=root.querySelector('.lscroll'),sy=old?old.scrollTop:0,ks=[PRI[L.pri],SEC[L.sec]],gk=ks[LD.slot];root.innerHTML='';
 const h=(t,c,x)=>{const d=document.createElement(t);if(c)d.className=c;if(x!==undefined)d.innerHTML=x;return d};
 const esc=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const pk=LD.pk>=0&&LD.pk<PERKS.length?LD.pk:-1,perkOf=i=>PERKS[i].items.find(p=>p.id==L.perks[i])||null,lvNow=gunLv();
-const wrap=h('div','ld'),left=h('div','ld-left'),mid=h('div','ld-mid'),right=h('div','ld-right'),foot=h('div','ld-foot');
+const perksView=LD.pk>=0,perkOf=i=>PERKS[i].items.find(p=>p.id==L.perks[i])||null,lvNow=gunLv();
+const wrap=h('div','ld'+(perksView?' perks':'')),top=h('div','ld-top'),foot=h('div','ld-foot');
 const go=fn=>{LD.q='';LD.cls='';fn();ldRender()};
-/* LEFT: your class, always visible. Click a card to change it. */
-left.append(h('div','sec','Weapons'));
-[['Primary',0],['Secondary',1]].forEach(([lab,i])=>{const g=ks[i],si=skinIdx(g),d=h('div','slot'+(pk<0&&LD.slot==i?' on':''),`<small>${lab}</small><b>${esc(WP[g].n)}</b><span>${esc(CLS[g])}</span><em>${si?esc(SK[si][0]):'Default camo'}</em>`);d.onclick=()=>go(()=>{LD.slot=i;LD.pk=-1});left.append(d)});
-left.append(h('div','sec','Perks'));
-PERKS.forEach((grp,i)=>{const c=perkOf(i),d=h('div','slot perk'+(pk==i?' on':''),`<small>${grp.slot}</small><b>${c?c.i+' '+esc(c.n):'None'}</b><span>${c?esc(c.d):'Click to choose a perk'}</span>`);d.onclick=()=>go(()=>{LD.pk=i});left.append(d)});
-/* MIDDLE: preview + stats of the weapon being edited */
-const pv=h('div');pv.id='pvbox';mid.append(pv,h('div','wname',`<small>${esc(CLS[gk])}</small><b>${esc(WP[gk].n)}</b>`));
-const st=h('div','stats');wStats(gk).forEach(([n,v])=>st.append(h('div','stat',`<span>${n}</span><i><b style="width:${v}%"></b></i><em>${Math.round(v)}</em>`)));mid.append(st);
-const body=h('div','lbody');let tools=null;
-const filt=()=>{const q=(LD.q||'').trim().toLowerCase();let n=0;body.querySelectorAll('[data-s]').forEach(e=>{const ok=!q||e.dataset.s.includes(q);e.style.display=ok?'':'none';if(ok)n++});const z=body.querySelector('.nomatch');if(z)z.style.display=n?'none':''};
+/* TOP: section tabs (Primary / Secondary / Perks), each shows what you have equipped */
+top.append(h('h2','','LOADOUT'));
+const mt=h('div','mtabs');
+[['Primary',WP[ks[0]].n,!perksView&&LD.slot==0,()=>{LD.pk=-1;LD.slot=0}],['Secondary',WP[ks[1]].n,!perksView&&LD.slot==1,()=>{LD.pk=-1;LD.slot=1}],['Perks',L.perks.filter(Boolean).length+' / '+PERKS.length+' chosen',perksView,()=>{LD.pk=0}]].forEach(([n,sub,on,fn])=>{const b=h('button','mtab'+(on?' on':''),`<b>${n}</b><small>${esc(sub)}</small>`);b.onclick=()=>go(fn);mt.append(b)});
+top.append(mt);
+const main=h('div','ld-main'),scroll=h('div','lscroll');
+const filt=()=>{const q=(LD.q||'').trim().toLowerCase(),cl=LD.cls||'*';let n=0;scroll.querySelectorAll('[data-s]').forEach(e=>{const ok=q?e.dataset.s.includes(q):(e.dataset.c===undefined||cl=='*'||e.dataset.c==cl);e.style.display=ok?'':'none';if(ok)n++});const z=scroll.querySelector('.nomatch');if(z)z.style.display=n?'none':''};
 const search=ph=>{const w=h('div','lsearch'),inp=document.createElement('input');inp.type='search';inp.placeholder=ph;inp.value=LD.q||'';inp.autocomplete='off';inp.spellcheck=false;inp.oninput=()=>{LD.q=inp.value;filt()};inp.onkeydown=e=>e.stopPropagation();w.append(inp);return w};
-if(pk>=0){
- /* RIGHT, perk picker */
- const grp=PERKS[pk];right.append(h('div','lhead',`<b>${grp.slot}</b><small>Choose one perk</small>`));
- const none=h('button','opt perkc'+(!L.perks[pk]?' on':''),`<span class="pic">\u2205</span><div><b>None</b><small>No perk in this slot</small></div>`);none.onclick=()=>{L.perks[pk]='';save();ldRender()};body.append(none);
- grp.items.forEach(p=>{const lk=p.lvl&&p.lvl>lvNow,o=h('button','opt perkc'+(L.perks[pk]==p.id?' on':'')+(lk?' lk':''),`<span class="pic">${p.i}</span><div><b>${esc(p.n)}</b><small>${lk?'\uD83D\uDD12 Unlocks at level '+p.lvl:esc(p.d)}</small></div>`);o.onclick=()=>{if(lk)return;L.perks[pk]=p.id;save();ldRender()};body.append(o)});
- right.append(body);
+let strip=null,right=null,pv=null;
+if(perksView){
+ /* PERKS: three columns, pick one in each */
+ const cols=h('div','pcols');
+ PERKS.forEach((grp,i)=>{const c=perkOf(i),col=h('div','pcol');col.append(h('div','phead',`<small>${grp.slot}</small><b>${c?esc(c.n):'None selected'}</b>`));
+  const none=h('button','ptile'+(!L.perks[i]?' on':''),`<span class="pic">\u2205</span><div><b>None</b><small>Leave this slot empty</small></div>`);none.onclick=()=>{L.perks[i]='';save();ldRender()};col.append(none);
+  grp.items.forEach(p=>{const lk=p.lvl&&p.lvl>lvNow,o=h('button','ptile'+(L.perks[i]==p.id?' on':'')+(lk?' lk':''),`<span class="pic">${p.i}</span><div><b>${esc(p.n)}</b><small>${lk?'\uD83D\uDD12 Unlocks at level '+p.lvl:esc(p.d)}</small></div>`);o.onclick=()=>{if(lk)return;L.perks[i]=p.id;save();ldRender()};col.append(o)});cols.append(col)});
+ scroll.append(cols);main.append(scroll);foot.append(h('span','','Choose one perk in each column'));
 }else{
- /* RIGHT, weapon editor: Weapon / Attachments / Camo */
- const tabs=h('div','ltabs');['Weapon','Attachments','Camo'].forEach((n,i)=>{const b=h('button','ltab'+(LD.tab==i?' on':''),n);b.onclick=()=>{LD.tab=i;LD.q='';LD.cls='';ldRender()};tabs.append(b)});right.append(tabs);
- if(LD.tab==0){
-  const arr=LD.slot?SEC:PRI,full=LD.slot?SEC0:PRI0,all=full.length?full.slice():arr.slice(),cur=arr[LD.slot?L.sec:L.pri];
-  const list=all.filter(k=>WP[k]).map(k=>({k,lk:!gunOk(k),lv:GLV[k]||0})).sort((a,b)=>(a.lk-b.lk)||(a.lk?a.lv-b.lv:0)||String(CLS[a.k]).localeCompare(String(CLS[b.k]))||WP[a.k].n.localeCompare(WP[b.k].n));
-  const classes=[...new Set(list.map(x=>CLS[x.k]))];
-  tools=h('div','ltools');tools.append(search('Search weapons'));
-  if(classes.length>1){const ch=h('div','lchips');['',...classes].forEach(c=>{const b=h('button','lchip'+((LD.cls||'')==c?' on':''),c?esc(c):'All');b.onclick=()=>{LD.cls=c;ldRender()};ch.append(b)});tools.append(ch)}
-  right.append(tools);
-  list.forEach(({k,lk,lv})=>{if(LD.cls&&CLS[k]!=LD.cls)return;const w=WP[k],o=h('button','opt wcard'+(k==cur?' on':'')+(lk?' lk':''),`<div><b>${esc(w.n)}</b><small>${esc(CLS[k])}${lk?' \u00B7 \uD83D\uDD12 Level '+lv:''}</small></div><span>${lk?'':'DMG '+Math.round(w.d)+' \u00B7 '+Math.round(60000/w.r)+' RPM'}</span>`);o.dataset.s=(w.n+' '+CLS[k]).toLowerCase();o.onclick=()=>{if(lk)return;const ix=arr.indexOf(k);if(ix<0)return;if(LD.slot)L.sec=ix;else L.pri=ix;save();ldRender()};body.append(o)});
-  const nm=h('div','nomatch','No weapon matches your search');nm.style.display='none';body.append(nm);
- }else if(LD.tab==1){
-  [['Optic','sight'],['Muzzle','muz'],['Magazine','mag'],['Grip','grip']].forEach(([lab,key])=>{const cu=ATT[key][gi(key,gk)];body.append(h('div','sec',`${lab} <em>${cu?esc(cu[0]):''}</em>`));const g=h('div','achips');ATT[key].forEach((a,i)=>{if(!attOK(a,gk))return;const o=h('button','lchip'+(gi(key,gk)==i?' on':''),esc(a[0]));o.onclick=()=>{GA(gk)[key]=i;save();ldRender()};g.append(o)});body.append(g)});
- }else{
-  tools=h('div','ltools');tools.append(search('Search camos'));right.append(tools);
-  const g=h('div','sgrid');SK.forEach((q,i)=>{if(!skinOK(i,gk))return;const d=h('div','sw'+(skinIdx(gk)==i?' on':''),`<i></i><span>${esc(q[0])}</span>`);d.dataset.s=String(q[0]).toLowerCase();const sw=d.firstChild,lk=i&&!skinOwn(i);if(lk){d.style.opacity='.5';d.querySelector('span').textContent='\uD83D\uDD12 '+q[0]}if(q[2]){sw.style.backgroundImage='url("'+q[2]+'")';if(q[4]&&q[4].c*q[4].r>1){sw.style.backgroundSize=(q[4].c*100)+'% '+(q[4].r*100)+'%';sw.style.backgroundPosition='0 0'}}else sw.style.background=q[1];d.onclick=()=>{if(lk){MNU.go('shop');return}if(i)L.gsn[gk]=q[0];else delete L.gsn[gk];save();ldRender()};g.append(d)});body.append(g);
-  const nm=h('div','nomatch','No camo matches your search');nm.style.display='none';body.append(nm);
- }
- right.append(body);
+ /* WEAPONS: class tabs (Assault Rifle, SMG, ...) + weapon tiles; right side = preview, stats and gunsmith */
+ const arr=LD.slot?SEC:PRI,full=LD.slot?SEC0:PRI0,all=full.length?full.slice():arr.slice(),cur=arr[LD.slot?L.sec:L.pri];
+ const list=all.filter(k=>WP[k]).map(k=>({k,lk:!gunOk(k),lv:GLV[k]||0})).sort((a,b)=>String(CLS[a.k]).localeCompare(String(CLS[b.k]))||(a.lk-b.lk)||(a.lv-b.lv)||WP[a.k].n.localeCompare(WP[b.k].n));
+ const classes=[...new Set(list.map(x=>CLS[x.k]))];if(!LD.cls)LD.cls=CLS[cur]||'*';if(LD.cls!='*'&&!classes.includes(LD.cls))LD.cls='*';
+ strip=h('div','ld-strip');const ct=h('div','ctabs');
+ [['*','All',list.length],...classes.map(c=>[c,c,list.filter(x=>CLS[x.k]==c).length])].forEach(([v,n,cn])=>{const b=h('button','ctab'+(LD.cls==v?' on':''),`${esc(n)}<em>${cn}</em>`);b.onclick=()=>{LD.cls=v;LD.q='';ldRender()};ct.append(b)});
+ strip.append(ct,search('Search all weapons'));
+ const grid=h('div','wgrid');
+ list.forEach(({k,lk,lv})=>{const w=WP[k],on=k==cur,o=h('button','wtile'+(on?' on':'')+(lk?' lk':''),`<div class="wt-top"><small>${esc(CLS[k])}</small>${on?'<em>Equipped</em>':''}${lk?'<em class="lkb">\uD83D\uDD12 Level '+lv+'</em>':''}</div><b>${esc(w.n)}</b><div class="wt-bars">${wStats(k).slice(0,3).map(([n,v])=>`<div><span>${n}</span><i><u style="width:${v}%"></u></i></div>`).join('')}</div>`);o.dataset.s=(w.n+' '+CLS[k]).toLowerCase();o.dataset.c=CLS[k];o.onclick=()=>{if(lk)return;const ix=arr.indexOf(k);if(ix<0)return;if(LD.slot)L.sec=ix;else L.pri=ix;save();ldRender()};grid.append(o)});
+ scroll.append(grid);const nm=h('div','nomatch','No weapon matches');nm.style.display='none';scroll.append(nm);main.append(scroll);
+ right=h('div','ld-right');pv=h('div');pv.id='pvbox';
+ right.append(pv,h('div','wname',`<small>${esc(CLS[gk])}</small><b>${esc(WP[gk].n)}</b>`));
+ const st=h('div','stats');wStats(gk).forEach(([n,v])=>st.append(h('div','stat',`<span>${n}</span><i><b style="width:${v}%"></b></i><em>${Math.round(v)}</em>`)));right.append(st);
+ /* GUNSMITH */
+ const tabs=h('div','ltabs');[['Attachments',1],['Camo',2]].forEach(([n,i])=>{const b=h('button','ltab'+((LD.tab||1)==i?' on':''),n);b.onclick=()=>{LD.tab=i;LD.q='';ldRender()};tabs.append(b)});right.append(tabs);
+ const gs=h('div','lbody lscroll2');
+ if((LD.tab||1)==1){[['Optic','sight'],['Muzzle','muz'],['Magazine','mag'],['Grip','grip']].forEach(([lab,key])=>{const cu=ATT[key][gi(key,gk)];gs.append(h('div','sec',`${lab} <em>${cu?esc(cu[0]):''}</em>`));const g=h('div','achips');ATT[key].forEach((a,i)=>{if(!attOK(a,gk))return;const o=h('button','lchip'+(gi(key,gk)==i?' on':''),esc(a[0]));o.onclick=()=>{GA(gk)[key]=i;save();ldRender()};g.append(o)});gs.append(g)})}
+ else{const g=h('div','sgrid');SK.forEach((q,i)=>{if(!skinOK(i,gk))return;const d=h('div','sw'+(skinIdx(gk)==i?' on':''),`<i></i><span>${esc(q[0])}</span>`);const sw=d.firstChild,lk=i&&!skinOwn(i);if(lk){d.style.opacity='.5';d.querySelector('span').textContent='\uD83D\uDD12 '+q[0]}if(q[2]){sw.style.backgroundImage='url("'+q[2]+'")';if(q[4]&&q[4].c*q[4].r>1){sw.style.backgroundSize=(q[4].c*100)+'% '+(q[4].r*100)+'%';sw.style.backgroundPosition='0 0'}}else sw.style.background=q[1];d.onclick=()=>{if(lk){MNU.go('shop');return}if(i)L.gsn[gk]=q[0];else delete L.gsn[gk];save();ldRender()};g.append(d)});gs.append(g)}
+ right.append(gs);foot.append(h('span','','Drag the weapon to rotate it'));
 }
-foot.append(h('span','','Drag the weapon to rotate it'));
-wrap.append(h('div','ld-top','<h2>LOADOUT</h2><span>Pick a slot on the left, then choose on the right</span>'),left,mid,right,foot);root.append(wrap);body.scrollTop=sy;filt();
-try{pvInit();pv.append(PV.el);setPreview(gk)}catch(err){console.error(err);pv.innerHTML='<div class="np">Preview unavailable</div>'}}
+wrap.append(top);if(strip)wrap.append(strip);wrap.append(main);if(right)wrap.append(right);wrap.append(foot);root.append(wrap);scroll.scrollTop=sy;filt();
+if(pv){try{pvInit();pv.append(PV.el);setPreview(gk)}catch(err){console.error(err);pv.innerHTML='<div class="np">Preview unavailable</div>'}}}
 
 /* ---------- controls screen ---------- */
 const KLAB=[['Movement',[['fwd','Move forward'],['back','Move back'],['left','Strafe left'],['right','Strafe right'],['jump','Jump'],['walk','Walk (slow)']]],['Combat',[['fire','Fire'],['aim','Aim down sights'],['reload','Reload'],['swap','Swap weapon'],['w1','Primary weapon'],['w2','Secondary weapon'],['use','Interact (hold)'],['leanL','Lean left (while aiming)'],['leanR','Lean right (while aiming)']]],['Keyboard aiming',[['lookL','Look left'],['lookR','Look right'],['lookU','Look up'],['lookD','Look down']]],['System',[['pause','Pause']]]];
