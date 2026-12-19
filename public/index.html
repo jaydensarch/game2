@@ -1115,7 +1115,7 @@ function addArms(g,gk,A,a,GB){const pis=WP[gk].l<.45,V=(x,y,z)=>new T.Vector3(x,
 const limb=(w,h,p,q,m)=>{const d=q.clone().sub(p),n=d.length(),o=new T.Mesh(new T.BoxGeometry(w,h,n),m);o.position.copy(p).add(q).multiplyScalar(.5);o.quaternion.setFromUnitVectors(V(0,0,1),d.normalize());g.add(o)};
 const hand=p=>{const b=new T.Mesh(new T.BoxGeometry(.075,.08,.115),gv);b.position.copy(p);g.add(b);const f=new T.Mesh(new T.BoxGeometry(.08,.035,.075),gv);f.position.set(p.x,p.y-.032,p.z-.05);g.add(f);const t=new T.Mesh(new T.BoxGeometry(.03,.03,.07),gv);t.position.set(p.x+(p.x>=0?-.035:.035),p.y+.03,p.z-.03);g.add(t)};
 let hr;if(GB){const L=GB.max.z-GB.min.z;hr=V((GB.min.x+GB.max.x)/2,GB.min.y+(GB.max.y-GB.min.y)*.2,GB.max.z-L*.16)}else hr=V(0,-.105,-.045);
-const hl=pis?V(hr.x-.04,hr.y+.004,hr.z-.018):a.grip==1?V(Gp.x,Gp.y-.06,Gp.z):a.grip==2?V(Gp.x,Gp.y-.045,Gp.z-.02):a.grip>=3?V(Gp.x,Gp.y-.06,Gp.z):V(Gp.x,Gp.y-.05,Gp.z);
+const hl=pis?V(hr.x-.03,hr.y-.055,hr.z-.02):a.grip==1?V(Gp.x,Gp.y-.06,Gp.z):a.grip==2?V(Gp.x,Gp.y-.045,Gp.z-.02):a.grip>=3?V(Gp.x,Gp.y-.06,Gp.z):V(Gp.x,Gp.y-.05,Gp.z);
 hand(hr);hand(hl);
 const wr=hr.clone().add(V(.02,-.03,.075)),er=hr.clone().add(V(.19,-.32,.66));limb(.062,.062,hr,wr,gv);limb(.088,.088,wr,er,sl);
 const wl=hl.clone().add(V(-.02,-.03,.075)),el=hl.clone().add(pis?V(-.25,-.36,.62):V(-.3,-.32,.74));limb(.062,.062,hl,wl,gv);limb(.088,.088,wl,el,sl)}
@@ -2481,7 +2481,7 @@ bx(0,0,-l/2,.07,.1,l,sk);bx(0,.01,-l-.1,.03,.03,.2,dk);bx(0,-.1,-.04,.05,.12,.06
 g.fl=gvMakeFlash(g);
 let GB=null,A={opt:new T.Vector3(0,.05,-l*.4),muz:new T.Vector3(0,.01,-l-.2),mag:new T.Vector3(0,-.15,-l*.55),grip:new T.Vector3(0,-.05,-l*.85)};
 if(MD[gk]){g.children.forEach(c=>{if(c!==g.fl)c.visible=false});const fm=fitModel(MD[gk],l+.3,1,gk);g.add(fm);GB=new T.Box3().setFromObject(fm);if(fm.userData.anch)A=fm.userData.anch}
-A.len=l+.3;const R=addAtt(g,a,A);{const mk=new T.Object3D();mk.position.set(R.x,R.y,R.z);g.add(mk);R.mk=mk}{const L2=GB?GB.max.z-GB.min.z:l;g.hp={r:GB?new T.Vector3((GB.min.x+GB.max.x)/2,GB.min.y+(GB.max.y-GB.min.y)*.3,GB.max.z-L2*(l<.32?.2:l<.45?.3:.4)):new T.Vector3(0,-.105,-.045),l:new T.Vector3(A.grip.x,A.grip.y-.05,A.grip.z)}}if(GB&&gk.slice(0,2)=='x_'){g.hp.l.clamp(GB.min,GB.max);g.hp.r.clamp(GB.min,GB.max)}g.cust=gk.slice(0,2)=='x_';g.len=l+.3;g.sg=R;g.fl.position.set(A.muz.x,A.muz.y,A.muz.z-(a.muz>=4?(R.mz?R.mz+.04:.15):[.15,.37,.19,.2][a.muz||0]));if(!pv&&!addRig(g))addArms(g,gk,A,a,GB);return g}
+A.len=l+.3;const R=addAtt(g,a,A);{const mk=new T.Object3D();mk.position.set(R.x,R.y,R.z);g.add(mk);R.mk=mk}{const L2=GB?GB.max.z-GB.min.z:l;g.hp={r:GB?new T.Vector3((GB.min.x+GB.max.x)/2,GB.min.y+(GB.max.y-GB.min.y)*.3,GB.max.z-L2*(l<.32?.2:l<.45?.3:.4)):new T.Vector3(0,-.105,-.045),l:new T.Vector3(A.grip.x,A.grip.y-.05,A.grip.z)};/* PISTOLS / short guns have no foregrip: the support hand cups the bottom of the grip, just under and ahead of the shooting hand */if(l<.45){const r=g.hp.r;g.hp.l.set(r.x-.014,GB?Math.max(GB.min.y-.02,r.y-.05):r.y-.045,r.z-.022)}}if(GB&&gk.slice(0,2)=='x_'){g.hp.l.clamp(GB.min,GB.max);g.hp.r.clamp(GB.min,GB.max)}g.cust=gk.slice(0,2)=='x_';g.len=l+.3;g.sg=R;g.fl.position.set(A.muz.x,A.muz.y,A.muz.z-(a.muz>=4?(R.mz?R.mz+.04:.15):[.15,.37,.19,.2][a.muz||0]));if(!pv&&!addRig(g))addArms(g,gk,A,a,GB);return g}
 function buildVM(){if(vm)vmS.remove(vm);vm=makeGun(P.slot?secKey():PRI[L.pri]);{const H=vm.hip||HIP;vm.position.set(H[0],H[1],H[2])}vmS.add(vm);try{ren.compile(vmS,vmC)}catch(e){}try{gaWarm()}catch(e){}skinFxInit(vm,P.slot?secKey():PRI[L.pri]);if(vm.act)vm.act('draw')}
 /* aim down sights: slide the gun so the sight sits on the centre of the screen, then (for 3x+ optics) switch to a scope view */
 const ADSP=new T.Vector3(),ADSV=new T.Vector3(),ADSQ=new T.Quaternion(),ADSR=new T.Quaternion();
@@ -3287,7 +3287,7 @@ const cR=cen(pts(rf,300)),cS=cen(pts(sl,300)),cM=cen(pts(mg,300));
 const f=cS.clone().sub(cR).normalize();let u=cR.clone().sub(cM);u.addScaledVector(f,-u.dot(f));if(u.lengthSq()<1e-9)return F('could not work out which way is up on the rifle');u.normalize();
 const Q=basisQuat(f,u),pr=hr.getWorldPosition(new T.Vector3()),pl=hl.getWorldPosition(new T.Vector3()),hd=pr.distanceTo(pl),gd=g.hp.r.distanceTo(g.hp.l);
 if(!(hd>1e-6&&gd>1e-4))return F('hand/grip distances are zero (hands '+hd+', gun '+gd+')');let k=gd/hd;/* keep the arm size sane even if the model's grip points are odd *//* never shrink the arms below .9: a small k (short hand spacing on the gun) made thin stick arms */k=Math.min(1.1,Math.max(.9,k));/* capped at 1.1: bigger made giant arms on long gun models */console.log('[arms] scale',k.toFixed(2),'(hand spacing on the gun '+gd.toFixed(2)+' / on the arms '+hd.toFixed(2)+')');
-/* line the arms up on the shooting hand (weight .75) so any extra spacing ends on the handguard, not the grip */const mr=pr.clone().addScaledVector(pl.clone().sub(pr),.25),mgp=g.hp.r.clone().addScaledVector(g.hp.l.clone().sub(g.hp.r),.25);
+/* line the arms up on the shooting hand (weight .75) so any extra spacing ends on the handguard, not the grip */const mr=pr.clone(),mgp=g.hp.r.clone();
 W.quaternion.copy(Q);W.scale.setScalar(k);W.position.copy(mgp).sub(mr.multiplyScalar(k).applyQuaternion(Q));
 if(![W.position.x,W.position.y,W.position.z,Q.w,k].every(isFinite))return F('rig placement came out as NaN');
 /* which bone carries the rifle: the game's own gun (and its sights, flash, etc.) is parented to it so it moves with the animation */
@@ -3314,7 +3314,7 @@ if(ip&&iq&&cp&&cq){const e=i=>Array.from(i.evaluate(.7));hl.updateMatrix();
 const Mp=new T.Matrix4().compose(new T.Vector3(...e(ip)),new T.Quaternion(...e(iq)),PB.scale),Mc=new T.Matrix4().compose(new T.Vector3(...e(cp)),new T.Quaternion(...e(cq)),IK.scale).multiply(hl.matrix);
 mo={PB,IK,HL:hl,G:Mc.invert().multiply(Mp),m:new T.Matrix4(),p:new T.Vector3(),q:new T.Quaternion(),s:new T.Vector3()}}}}catch(e){console.warn('[arms] reload mag hand-off not available:',e)}
 }}
-const H=new T.Group();H.matrixAutoUpdate=false;H.matrix.copy(B.matrixWorld).invert();B.add(H);
+const H=new T.Group();H.matrixAutoUpdate=false;H.matrix.copy(B.matrixWorld).invert();B.add(H);const GH=H;
 g.children.slice().forEach(c=>{if(c!==W)H.add(c)});
 ms.forEach(m=>{if(m!==am)m.visible=false});
 g.rig={mix,A,cur:null,wk:0,ow:0,pk,mo,rg,_v:new T.Vector3()};
@@ -3324,6 +3324,10 @@ g.rig={mix,A,cur:null,wk:0,ow:0,pk,mo,rg,_v:new T.Vector3()};
 try{const bn=re=>{let o=null;rg.traverse(x=>{if(!o&&x.isBone&&re.test(x.name))o=x});return o};
 const U=bn(/^UpArm_L/),Fa=bn(/^Forearm_L/),Hd=bn(/^Hand_L/),Te=bn(/^BoneTwist_01L_end/)||bn(/^BoneTwist_01L/);
 if(U&&Fa&&Hd&&Te&&U.parent&&U.parent.parent&&Fa.parent===U){g.updateMatrixWorld(true);const wp=o=>o.getWorldPosition(new T.Vector3());
+/* SUPPORT HAND ON THE GUN: the clip holds a rifle, so on any other gun (pistol, SMG, shotgun, long sniper) the left hand floated at the rifle's foregrip spot.
+   Measure where the clip's left hand sits relative to the gun at rest, and add the offset to the gun's real support point (hp.l). The offset fades out when the clip moves
+   the hand away from the gun (reload, draw), so those animations are untouched. */
+let GP0=null,GDL=null;try{GH.updateMatrixWorld(true);GP0=GH.worldToLocal(wp(Hd));GDL=g.hp.l.clone().sub(GP0);if(GDL.length()>.4)GDL.setLength(.4);console.log('[arms] support hand moved by',GDL.toArray().map(n=>+n.toFixed(3)))}catch(e){GP0=null}
 const Lu=wp(U).distanceTo(wp(Fa)),L2=wp(Fa).distanceTo(wp(Hd)),L1=Math.max(Lu*1.25,.3*k);
 const S=new T.Vector3(),H=new T.Vector3(),E=new T.Vector3(),J=new T.Vector3(),dr=new T.Vector3(),pp=new T.Vector3(),c1=new T.Vector3(),c2=new T.Vector3(),
 qa=new T.Quaternion(),qw=new T.Quaternion(),qp=new T.Quaternion(),POLE=new T.Vector3(-.55,-1,.15).normalize(),MD1=new T.Matrix4(),MD2=new T.Matrix4(),Ap=U.parent;
@@ -3354,6 +3358,7 @@ xg.attributes.position.needsUpdate=true;xg.attributes.normal.needsUpdate=true;xg
 console.log('[arms] upper arm grown from the sleeve edge ('+n+' points)')}}}catch(e){rx=null;console.warn('[arms] sleeve-edge upper arm not built, using the tube',e)}
 g.ik=()=>{try{if(!g.visible)return;vmC.updateMatrixWorld();g.updateMatrixWorld(true);
 S.set(ARMSH[0][0],ARMSH[0][1],ARMSH[0][2]).applyMatrix4(vmC.matrixWorld);if(RLD.on)S.applyMatrix4(RLD.M);Hd.getWorldPosition(H);
+if(GP0){GH.updateMatrixWorld(true);const hl0=GH.worldToLocal(H.clone()),dd=hl0.distanceTo(GP0),x=Math.min(1,Math.max(0,(dd-.025)/.09)),w=1-x*x*(3-2*x);if(w>.002){hl0.addScaledVector(GDL,w);H.copy(GH.localToWorld(hl0))}}
 const d=H.distanceTo(S);if(!(d>1e-4))return;dr.copy(H).sub(S).divideScalar(d);
 let l1=Math.max(L1,d-L2+.004);if(d<Math.abs(l1-L2))l1=L2+d-.004;
 const a=(l1*l1-L2*L2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-a*a));
