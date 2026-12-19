@@ -590,6 +590,7 @@ const $=i=>document.getElementById(i),T=THREE;
 const DEVC=(()=>{let d='';try{const q=(location.search.match(/[?&]device=([a-z]+)/)||[])[1];if(q){if(['pc','console','mobile'].includes(q))localStorage.setItem('szdev',q);else localStorage.removeItem('szdev');d=['pc','console','mobile'].includes(q)?q:''}else d=localStorage.getItem('szdev')||''}catch(e){}return ['pc','console','mobile'].includes(d)?d:''})();
 var TK={},TC={mx:0,mz:0},MPO={on:0};const TOUCHDEV=DEVC=='mobile'||(!DEVC&&(navigator.maxTouchPoints>0||'ontouchstart' in window)&&matchMedia('(pointer:coarse)').matches);/* LITE = low-memory devices (Xbox, PlayStation, smart TVs) or add ?lite=1 to the address: models load one at a time, animated arms off, no anti-aliasing, lower resolution */const LITE=DEVC=='console'||(!DEVC&&(/Xbox|PlayStation|Nintendo|SMART-?TV|Tizen|Web0S|WebOS/i.test(navigator.userAgent)||/[?&]lite\b/.test(location.search)));/* CON = Xbox / PlayStation / Switch browser (or picked 'Xbox or console'): controller only, no cursor, no pointer lock */
 const CON=DEVC=='console'||(!DEVC&&/Xbox|PlayStation|Nintendo/i.test(navigator.userAgent));if(CON){try{navigator.gamepadInputEmulation='gamepad'}catch(e){}}
+/* MS.t = last time a real mouse or keyboard was used. Xbox Edge: mouse + keyboard work next to the controller. */var MS={t:0};
 const touchOn=()=>S.tc==1||(!S.tc&&TOUCHDEV);
 const WP={ak:{n:'AK-47',d:30,r:100,m:30,a:1,sp:.02,rc:.012,l:.6},m4:{n:'M4A4',d:26,r:85,m:30,a:1,sp:.015,rc:.009,l:.56},awp:{n:'AWP',d:115,r:1300,m:5,a:0,sp:.002,rc:.04,zm:3,l:.9},mp9:{n:'MP9',d:17,r:65,m:30,a:1,sp:.03,rc:.006,l:.4},gl:{n:'Glock-18',d:20,r:140,m:20,a:0,sp:.02,rc:.01,l:.28},de:{n:'Desert Eagle',d:55,r:400,m:7,a:0,sp:.012,rc:.03,l:.34}};
 const PRI=['ak','m4','awp','mp9'],SEC=['gl','de'],MODES=['Siege Bomb','Team Deathmatch','Hostage Rescue','Test Mode'];const PRI0=[],SEC0=[];let SPEC=new Set(),GSIG='';/* all guns / special (admin-restricted) guns; PRI and SEC hold only what this player may use */
@@ -952,7 +953,7 @@ function lkGet(){const c=ACC.p,u=c?c.name:'';if(CH.lk&&CH.u===u)return CH.lk;CH.
 const lkStr=lk=>{lk=lk||lkGet();return [lk.outfit||'',lk.acc||'',lk.tint||'',lk.body||''].join('|')};
 /* ---- MEMORY: uploaded .glb files often carry 2K-4K textures. A decoded texture costs w*h*4 bytes in RAM and again on the GPU (x1.33 with mipmaps, once per WebGL context),
    so one 4096 map is ~90 MB. Every texture of a loaded accessory / body skin is redrawn at a sane size once, the original picture is released, and shared pictures are handled once. */
-const TEXCAP={map:1024,emissiveMap:1024,alphaMap:512,normalMap:512,roughnessMap:512,metalnessMap:512,aoMap:512,bumpMap:512,lightMap:512,specularMap:512};if(LITE)for(const k in TEXCAP)TEXCAP[k]=Math.min(TEXCAP[k],k=='map'||k=='emissiveMap'?512:256);/* consoles: smaller textures so the browser does not run out of memory */
+const TEXCAP={map:1024,emissiveMap:1024,alphaMap:512,normalMap:512,roughnessMap:512,metalnessMap:512,aoMap:512,bumpMap:512,lightMap:512,specularMap:512};if(LITE&&(!CON||/[?&]lowtex/.test(location.search)))for(const k in TEXCAP)TEXCAP[k]=Math.min(TEXCAP[k],k=='map'||k=='emissiveMap'?512:256);/* consoles: smaller textures so the browser does not run out of memory */
 function shrinkTex(root,mapCap){try{const jobs=new Map(),cap=k=>k=='map'||k=='emissiveMap'?(mapCap||TEXCAP.map):TEXCAP[k];
 root.traverse(o=>{if(!o.isMesh||!o.material)return;[].concat(o.material).forEach(m=>{if(!m)return;for(const k in TEXCAP){const t=m[k];if(!t||!t.isTexture||t.isCompressedTexture||t.isDataTexture||t.isCubeTexture||!t.image||(t.userData&&t.userData.shr))continue;const im=t.image,w=im.width||im.naturalWidth,h=im.height||im.naturalHeight;if(!w||!h||im.data)continue;let j=jobs.get(im);if(!j){j={w,h,cap:0,t:[]};jobs.set(im,j)}j.cap=Math.max(j.cap,cap(k));if(j.t.indexOf(t)<0)j.t.push(t)}})});
 jobs.forEach((j,im)=>{try{const k=Math.min(1,j.cap/Math.max(j.w,j.h));if(k>=1){j.t.forEach(t=>{t.userData=t.userData||{};t.userData.shr=1});return}
@@ -1921,8 +1922,8 @@ try{await Promise.all([new Promise(r=>requestAnimationFrame(()=>requestAnimation
 /* ---------- engine ---------- */
 /* MEMORY: a retina/4K screen renders up to 3x the pixels (3x the frame-buffer AND 3x the fill cost). 1.5x looks the same at normal
    viewing distance; touch keeps its own Resolution quality setting. */
-/* FPS: on consoles the 3D picture is drawn at about 720p and stretched to the screen (HUD text stays sharp); add ?res=1080 to the address for full resolution */const RSC=()=>Math.min(1,(+((location.search.match(/[?&]res=(\d+)/)||[])[1])||720)/Math.max(360,innerHeight));
-const ren=new T.WebGLRenderer({antialias:!(TOUCHDEV||LITE)});ren.setPixelRatio(LITE?RSC():Math.min(window.devicePixelRatio||1,1.5));ren.setSize(innerWidth,innerHeight);document.body.prepend(ren.domElement);
+/* FPS: on consoles the 3D picture is drawn at 1080p (was 720p); add ?res=720 to the address if it runs slow */const RSC=()=>Math.min(1,(+((location.search.match(/[?&]res=(\d+)/)||[])[1])||1080)/Math.max(360,innerHeight));
+const ren=new T.WebGLRenderer({antialias:!(TOUCHDEV||(LITE&&!CON))});ren.setPixelRatio(LITE?RSC():Math.min(window.devicePixelRatio||1,1.5));ren.setSize(innerWidth,innerHeight);document.body.prepend(ren.domElement);
 const cam=new T.PerspectiveCamera(75,innerWidth/innerHeight,.05,400);cam.rotation.order='YXZ';
 const vmS=new T.Scene(),vmC=new T.PerspectiveCamera(75,innerWidth/innerHeight,.01,10),HIP=[.2,-.17,-.34],HIPD=HIP;
 /* RELOAD LOOK: t = seconds a reload takes; the gun and arms are lifted (y), pulled to the centre (x) and towards you (z), and tipped up (p, radians) so you can watch the mag change. Tune here. */
@@ -1947,7 +1948,7 @@ function scopePass(){const l=vm.sg.lens,d=Math.max(.05,-(vm.position.z+l.positio
 const rc=new T.Raycaster(),r2=new T.Raycaster(),keys={};
 let scene,walls,boxes,bots,G,P,vm,running=false;const clock=new T.Clock();
 addEventListener('resize',()=>{ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
-let AR=29;const lock=()=>{if(CON||!S.ml||GP.recent()||touchOn()||!ren.domElement.requestPointerLock){go();return}ren.domElement.requestPointerLock()};
+let AR=29;const lock=()=>{if((CON&&!MS.t)||!S.ml||GP.recent()||touchOn()||!ren.domElement.requestPointerLock){go();return}ren.domElement.requestPointerLock()};
 const cur=()=>WP[P.slot?SEC[L.sec]:PRI[L.pri]];
 const att=()=>attK(P&&P.slot?SEC[L.sec]:PRI[L.pri]);
 const mxA=s=>{const k=s?SEC[L.sec]:PRI[L.pri];return Math.round(WP[k].m*attK(k).m)};
@@ -2555,12 +2556,12 @@ let CAP=null;
 function setBind(a,sl,c){for(const x in KB)for(let t=0;t<3;t++)if(KB[x][t]===c)KB[x][t]='';KB[a][sl]=c;save()}
 addEventListener('keydown',e=>{if(!CAP)return;e.preventDefault();e.stopImmediatePropagation();if(e.code=='Escape'){CAP=null}else if(e.code=='Backspace'||e.code=='Delete'){KB[CAP.a][CAP.s]='';save();CAP=null}else if(CAP.s<2){setBind(CAP.a,CAP.s,e.code);CAP=null}else return;kbRender()},true);
 addEventListener('mousedown',e=>{if(!CAP)return;e.preventDefault();e.stopImmediatePropagation();const on=e.target&&e.target.closest&&e.target.closest('.kslot.cap');if(e.button==0&&!on)CAP=null;else if(CAP.s<2)setBind(CAP.a,CAP.s,'Mouse'+e.button),CAP=null;else return;kbRender()},true);
-addEventListener('keydown',e=>{keys[e.code]=1;if(!running||!P)return;if(!e.repeat)press(e.code);if(Object.keys(KB).some(a=>KB[a].includes(e.code)))e.preventDefault()});
+addEventListener('keydown',e=>{MS.t=Date.now();keys[e.code]=1;if(CON&&running&&G&&!G.over&&!document.pointerLockElement&&(e.code=='Escape'||e.code=='KeyP')){pauseGame();return}if(!running||!P)return;if(!e.repeat)press(e.code);if(Object.keys(KB).some(a=>KB[a].includes(e.code)))e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.code]=0;if(P&&running)release(e.code)});
-addEventListener('mousedown',e=>{keys['Mouse'+e.button]=1;if(!running||!P)return;press('Mouse'+e.button)});
+addEventListener('mousedown',e=>{MS.t=Date.now();keys['Mouse'+e.button]=1;if(!running||!P)return;press('Mouse'+e.button)});
 addEventListener('mouseup',e=>{keys['Mouse'+e.button]=0;if(!P)return;release('Mouse'+e.button)});
 addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('mousemove',e=>{if(running&&P&&document.pointerLockElement){const k=.0022*S.sens*(P.zoom?.4:1);P.yaw-=e.movementX*k;P.pitch=Math.max(-1.5,Math.min(1.5,P.pitch-e.movementY*k*(S.inv?-1:1)))}});
+addEventListener('mousemove',e=>{if(running&&P&&(document.pointerLockElement||(CON&&MS.t&&!GP.recent()))){const k=.0022*S.sens*(P.zoom?.4:1);P.yaw-=e.movementX*k;P.pitch=Math.max(-1.5,Math.min(1.5,P.pitch-e.movementY*k*(S.inv?-1:1)))}});
 /* ---------- gamepad ---------- */
 var GP={idx:-1,name:'',last:0,prev:[],mx:0,mz:0,navT:0,dir:'',f:null,fi:0,scr:'',recent(){return Date.now()-this.last<4000}};
 function gpNote(){const n=document.getElementById('gpn');if(n)n.textContent=GP.off?'Controller blocked: this page is embedded without gamepad permission — open the game link directly in its own tab':GP.name?'Controller connected — '+GP.name.replace(/\(.*?\)/g,'').trim().slice(0,44):'Controller: pair or plug one in, then press any button'}
@@ -2600,13 +2601,13 @@ const d=(now[12]||ly<-.5)?'u':(now[13]||ly>.5)?'d':(now[14]||lx<-.5)?'l':(now[15
 if(d!==GP.dir){GP.dir=d;GP.navT=.38;if(d)gpMove(items,d)}else if(d){GP.navT-=dt;if(GP.navT<=0){GP.navT=.16;gpMove(items,d)}}
 if(edge(0)&&GP.f)gpAct(GP.f);
 if(edge(1)){const bk=items.find(e=>/^(back|back to settings)$/i.test(e.textContent.trim()));if(bk)bk.click();else if(IGL.on&&act.id=='main')igBack();else if(act.id=='main'&&MNU.tab)MNU.go('')}}
-addEventListener('mousemove',e=>{if(!CON&&Math.abs(e.movementX||0)+Math.abs(e.movementY||0)>3&&GP.last){GP.last=0;document.querySelectorAll('.gpf').forEach(x=>x.classList.remove('gpf'))}});
+addEventListener('mousemove',e=>{if(Math.abs(e.movementX||0)+Math.abs(e.movementY||0)>3){MS.t=Date.now();if(!GP.last)return;GP.last=0;document.querySelectorAll('.gpf').forEach(x=>x.classList.remove('gpf'))}});
 /* A on a text box opens the on-screen keyboard, A on a dropdown opens it, A on anything else clicks it */
 function gpAct(f){const t=(f.type||'').toLowerCase();if(f.tagName==='SELECT'){f.focus();try{f.showPicker()}catch(e){f.click()}return}if(f.tagName==='INPUT'&&!['range','checkbox','radio','button','submit'].includes(t)){f.focus();return}f.click()}
 /* controller hints along the bottom of every menu (consoles only) */
 if(CON){const h=document.createElement('div');h.id='gph';h.style.cssText='position:fixed;left:0;right:0;bottom:10px;z-index:6;display:flex;justify-content:center;gap:24px;pointer-events:none;font:600 14px system-ui,sans-serif;color:#e6e8ea;text-shadow:0 0 4px #000,0 0 4px #000;letter-spacing:.04em';document.body.append(h);let st=null;
 /* the cursor is only hidden once the browser really gives the page the controller; until then the cursor still works and a note says how to switch the Xbox browser to game controls */
-setInterval(()=>{const ok=GP.idx>=0&&!!GP.name;if(ok!==st){st=ok;document.documentElement.classList.toggle('con',ok);h.innerHTML=ok?'<span>A  Select</span><span>B  Back</span><span>D-pad  Move</span><span>Menu button  Pause / Resume</span>':'<span style="background:rgba(0,0,0,.8);padding:10px 16px;border-radius:6px;max-width:82vw;text-align:center;line-height:1.45;text-shadow:none">Controller not detected by the browser. Press the Menu button (three lines) on your controller and choose <b>Use game controls</b>, then press any button.</span>'}h.style.display=running?'none':'flex'},400)}
+setInterval(()=>{const ok=GP.idx>=0&&!!GP.name;if(ok!==st){st=ok;document.documentElement.classList.toggle('con',ok);h.innerHTML=ok?'<span>A  Select</span><span>B  Back</span><span>D-pad  Move</span><span>Menu button  Pause / Resume</span>':'<span style="background:rgba(0,0,0,.8);padding:10px 16px;border-radius:6px;max-width:82vw;text-align:center;line-height:1.45;text-shadow:none">Controller not detected by the browser. Press the Menu button (three lines) on your controller and choose <b>Use game controls</b>, then press any button.</span>'}h.style.display=running?'none':(MS.t&&Date.now()-MS.t<8000?'none':'flex');document.documentElement.classList.toggle('con',ok&&!(MS.t&&Date.now()-MS.t<8000))},400)}
 const clr=()=>{for(const k in keys)keys[k]=0;for(const k in TK)TK[k]=0;TC.mx=TC.mz=0;if(P){P.fire=0;P.zoom=0}};addEventListener('blur',clr);document.addEventListener('visibilitychange',clr);
 const applyRes=()=>{const r=touchOn()?[.5,.75,1][S.rqi==null?1:S.rqi]:LITE?RSC():1;if(ren.getPixelRatio()!==r){ren.setPixelRatio(r);ren.setSize(innerWidth,innerHeight)}};const go=()=>{clr();running=true;show('');$('hud').style.display='block';if(MPO.on&&MPO.inv>1e8)MPO.inv=2;if(touchOn())TC.enter();applyRes()};
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement)go();else{clr();if(G&&!G.over&&running){running=false;show('ps')}}});
