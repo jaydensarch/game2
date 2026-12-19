@@ -2383,7 +2383,7 @@ function gaClick(){if(!GFX.sfx||!S.vol)return;const B=gaGet();if(B)try{gaMech(B,
 function gaTick(head){if(!GFX.sfx||!S.vol)return;const B=gaGet();if(!B)return;try{const c=B.ctx,t=c.currentTime+.002,o=c.createOscillator(),e=gaEnv(c,t,.18,.001,.012);o.type='sine';o.frequency.value=head?2600:1700;o.connect(e);e.connect(B.mst);o.start(t);o.stop(t+.1)}catch(e){gaErr(e)}}
 
 /* ---------------- LOOK ---------------- */
-const GV={sc:null,tx:null,ft:9,fv:0,lt:9,li:0,kz:0,kzv:0,kr:0,krv:0,kx:0,kxv:0,kq:0,kqv:0,sh:0,sx:0,sy:0,sz:0,n:0,err:0,tm:0,
+const GV={rst:0,sc:null,tx:null,ft:9,fv:0,lt:9,li:0,kz:0,kzv:0,kr:0,krv:0,kx:0,kxv:0,kq:0,kqv:0,sh:0,sx:0,sy:0,sz:0,n:0,err:0,tm:0,
 v1:new T.Vector3(),v2:new T.Vector3(),v3:new T.Vector3(),v4:new T.Vector3(),n1:new T.Vector3(),mp:new T.Vector3(),md:new T.Vector3(),qq:new T.Quaternion(),Z:new T.Vector3(0,0,1),sm:[],sk:[],ca:[],tr:[],dc:[],fs:[],wl:null};
 const gxH=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
 const gxN=(x,y)=>{const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);return gxH(ix,iy)*(1-u)*(1-v)+gxH(ix+1,iy)*u*(1-v)+gxH(ix,iy+1)*(1-u)*v+gxH(ix+1,iy+1)*u*v};
@@ -2451,8 +2451,11 @@ gaOther(ax,ay,az,gk);
 if(GFX.sfx&&S.vol){const C=cam.position,t=Math.max(0,Math.min(L,GV.n1.copy(C).sub(o).dot(d))),q=GV.n1.copy(o).addScaledVector(d,t),dd=q.distanceTo(C);if(dd<5&&t>3){const side=GV.v1.copy(q).sub(C),pan=(side.x*Math.cos(P.yaw)-side.z*Math.sin(P.yaw))/(Math.hypot(side.x,side.z)||1);gaWhiz(dd,pan)}}}catch(e){if(!GV.err++)console.warn('[gun fx]',e)}}
 /* kick: gun slides back and tips up, then settles like a spring (called every frame while the view gun is posed) */
 function rldVM(){try{RLD.on=0;if(!vm||!(P.rel>0))return;const t=Math.max(0,Math.min(1,1-P.rel/RLD.t)),sm=x=>x*x*(3-2*x),w=t<.15?sm(t/.15):t>.85?sm((1-t)/.15):1,k=w*(1-(P.ads||0));if(k<1e-4)return;vm.updateMatrix();RLD.M0.copy(vm.matrix);vm.position.x+=RLD.x*k;vm.position.y+=RLD.y*k;vm.position.z+=RLD.z*k;vm.rotateX(RLD.p*k);vm.updateMatrix();RLD.M.copy(vm.matrix).multiply(RLD.M0.invert());RLD.on=1}catch(e){RLD.on=0}}
-function gvKick(dt){try{gvKick0(dt)}catch(e){if(!GV.err++)console.warn('[gun fx]',e)}}
-function gvKick0(dt){if(!vm)return;const w=26,z=.78,st=(x,v)=>{v+=(-w*w*x-2*z*w*v)*dt;return[x+v*dt,v]};
+function gvKick(dt){try{gvKick0(dt);/* safety net: if the gun ever ends up off screen or non-numeric, put it back instead of losing it */
+if(vm&&!(Math.abs(vm.position.x)<2&&Math.abs(vm.position.y)<2&&Math.abs(vm.position.z)<2)||vm&&!isFinite(vm.rotation.x+vm.rotation.z)){const H=vm.hip||HIPD;vm.position.set(H[0],H[1],H[2]);vm.rotation.set(0,0,0);GV.kz=GV.kzv=GV.kr=GV.krv=GV.kx=GV.kxv=GV.kq=GV.kqv=0;if(!GV.rst++)console.warn('[gun fx] viewmodel left the screen, reset it')}}catch(e){if(!GV.err++)console.warn('[gun fx]',e)}}
+function gvKick0(dt){if(!vm)return;if(!(dt>0))return;dt=Math.min(dt,.1);const w=26,z=.78,n=Math.ceil(dt*120),h=dt/n,
+/* the recoil spring is stiff (26 rad/s). Plain Euler steps are only stable below about 1/25 s per frame, so on a slow frame (walking, busy scene) one shot made the gun fly off and vanish. Small fixed sub-steps keep it stable at any frame rate. */
+st=(x,v)=>{for(let i=0;i<n;i++){v+=(-w*w*x-2*z*w*v)*h;x+=v*h}if(!isFinite(x+v))return[0,0];return[Math.max(-.3,Math.min(.3,x)),Math.max(-12,Math.min(12,v))]};
 [GV.kz,GV.kzv]=st(GV.kz,GV.kzv);[GV.kr,GV.krv]=st(GV.kr,GV.krv);[GV.kx,GV.kxv]=st(GV.kx,GV.kxv);[GV.kq,GV.kqv]=st(GV.kq,GV.kqv);
 const ads=P&&P.ads||0;vm.position.z+=GV.kz;vm.position.y+=GV.kz*.2;vm.position.x+=GV.kx;vm.rotation.x=GV.kr*1.6*(1-.7*ads);vm.rotation.z=GV.kq*(1-.8*ads)}
 /* everything else, once a frame */
