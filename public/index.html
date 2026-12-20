@@ -3296,7 +3296,7 @@ A.idle.play();if(A.walk)A.walk.play();A.idle.setEffectiveWeight(1);if(A.walk)A.w
 const ms=[];rg.traverse(x=>{if(x.isSkinnedMesh){x.frustumCulled=false;ms.push(x)}});
 const mn=x=>(x.material&&x.material.name)||'',by=re=>ms.find(m=>re.test(mn(m)));
 const am=by(/^arms/i),rf=by(/^rifle/i),sl=by(/silencer/i),mg=by(/pmag|mag/i);
-let hl=null,hr=null,bL1=null,bL2=null,bR1=null,bR2=null;rg.traverse(x=>{if(x.isBone){if(/^Hand_L/.test(x.name))hl=x;else if(/^Hand_R/.test(x.name))hr=x;else if(/^Bone_L\.009/.test(x.name))bL1=x;else if(/^Bone_L\.011_end/.test(x.name))bL2=x;else if(/^Bone_R\.009/.test(x.name))bR1=x;else if(/^Bone_R\.011_end/.test(x.name))bR2=x}});
+let hl=null,hr=null,bL1=null,bL2=null,bR1=null,bR2=null;rg.traverse(x=>{if(x.isBone){if(/^Hand_L/.test(x.name))hl=x;else if(/^Hand_R/.test(x.name))hr=x;else if(/^Bone_L\.?0*9(_|$)/.test(x.name))bL1=x;else if(/^Bone_L\.?0*11_end/.test(x.name))bL2=x;else if(/^Bone_R\.?0*9(_|$)/.test(x.name))bR1=x;else if(/^Bone_R\.?0*11_end/.test(x.name))bR2=x}});
 if(!am||!rf||!sl||!mg||!hl||!hr)return F('rig parts missing '+JSON.stringify({arms:!!am,rifle:!!rf,silencer:!!sl,mag:!!mg,handL:!!hl,handR:!!hr})+' | skinned mesh materials: '+ms.map(mn).join(', '));
 /* actual grip centre inside each hand (midpoint of middle knuckle and curled fingertip), so the palms sit on the grips instead of the wrists */
 const gripPt=(h,k1,k2,out)=>{if(k1&&k2){k1.getWorldPosition(out);const t=new T.Vector3();k2.getWorldPosition(t);return out.add(t).multiplyScalar(.5)}if(k1)return k1.getWorldPosition(out);return h.getWorldPosition(out)};
