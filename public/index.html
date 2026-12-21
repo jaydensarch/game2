@@ -2260,9 +2260,10 @@ let e=mk('main');e.innerHTML='<div class="mm-bg"><canvas></canvas><i class="mm-s
  
 const nav=e.querySelector('.mm-nav');
 [['Play','Vs bots · online rooms','play','play'],['Loadout','Weapons · attachments · camos','ld',''],['Character','Outfits · accessories · colours','ch',''],['Store','Spend your credits','shop',''],['Settings','Sensitivity · FOV · bots · touch','st','']].forEach(([t,sub,k,c],i)=>{const b=btn(nav,t,()=>MNU.go(k),'mmb '+c);b.dataset.t=k;b.innerHTML='<span>'+t+'</span><small>'+sub+'</small>';b.style.animationDelay=(i*70+120)+'ms'});
+{const g=btn(nav,'Graphics tests',()=>SZGT.toggle(),'mmb');g.innerHTML='<span>Graphics tests</span><small>Shadows · sky · fog · report</small>';g.style.animationDelay='540ms'}
 e.querySelector('.mm-logo').onclick=()=>MNU.go('');menuPhotos(e.querySelector('.mm-photos'));mmIntel(e);
 ldRender();stRender();modeRender();MNU.go(MNU.tab);gpNote();
-e=mk('ps','Paused');btn(e,'Resume',lock,'big');btn(e,'Edit loadout',igOpen);btn(e,'Quit to menu',()=>{if(MPO.on)MPO.leave('main');else{G.over=1;$('hud').style.display='none';freeScene();show('main')}});
+e=mk('ps','Paused');btn(e,'Resume',lock,'big');btn(e,'Edit loadout',igOpen);btn(e,'Graphics tests',()=>SZGT.toggle());btn(e,'Quit to menu',()=>{if(MPO.on)MPO.leave('main');else{G.over=1;$('hud').style.display='none';freeScene();show('main')}});
 paint()}
 let nm;
 function queue(){let e=mk('rd');e.innerHTML='<div class="rdc"><div class="radar"><i></i><i></i><i></i><b></b></div><div class="rdk">Matchmaking</div><h2>Searching for match…</h2><p>Picking a random map…</p><div class="rdb"><i></i></div></div>';show('rd');
@@ -2274,6 +2275,7 @@ try{await Promise.all([new Promise(r=>requestAnimationFrame(()=>requestAnimation
 /* MEMORY: a retina/4K screen renders up to 3x the pixels (3x the frame-buffer AND 3x the fill cost). 1.5x looks the same at normal
    viewing distance; touch keeps its own Resolution quality setting. */
 /* FPS: on consoles the 3D picture is drawn at 1080p (was 720p); add ?res=720 to the address if it runs slow */const RSC=()=>Math.min(1,(+((location.search.match(/[?&]res=(\d+)/)||[])[1])||1080)/Math.max(360,innerHeight));
+{const q=(location.search.match(/[?&]shq=(\d)/)||[])[1];if(q!==undefined)S.shq=+q;else if(S.shqv!==2){S.shq=0;S.shqv=2}}
 const ren=(window.SZGPU&&S.gpu!==0&&+S.gpu!==0&&!/[?&]gpu=0\b/.test(location.search)?SZGPU.create:(t,o)=>new t.WebGLRenderer(o))(T,{antialias:!(TOUCHDEV||(LITE&&!CON)),shadows:S.shq});ren.setPixelRatio(LITE?RSC():Math.min(window.devicePixelRatio||1,1.5));ren.setSize(innerWidth,innerHeight);document.body.prepend(ren.domElement);
 const cam=new T.PerspectiveCamera(75,innerWidth/innerHeight,.05,400);cam.rotation.order='YXZ';
 const vmS=(()=>{const q=new T.Scene();q.userData.vmSync=1;return q})(),vmC=new T.PerspectiveCamera(75,innerWidth/innerHeight,.01,10),HIP=[.2,-.17,-.34],HIPD=HIP;
@@ -2897,15 +2899,44 @@ if(LITE){const showErr=m=>{try{let d=document.getElementById('szerr');if(!d){d=d
 var GFD={n:0};
 ren.domElement.addEventListener('webglcontextlost',()=>{console.error('[gfx] WebGL context LOST: the browser took the graphics back (out of memory or too many WebGL contexts)')});
 ren.domElement.addEventListener('webglcontextrestored',()=>{console.log('[gfx] WebGL context restored')});
-function gfxD(){if(!running||!P)return;GFD.n++;if(GFD.n!==60&&GFD.n!==300)return;try{const i=ren.info,gpu=!!(ren.isWebGPU&&ren.isWebGPU()),fr=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
-let mesh=0,vis=0,inv=0,skin=0,tr=0;const ty={},badT={},big=[];
+const GT={lines:[],sky:1,fog:1};
+function gfxReport(tag){const GL=t=>{GT.lines.push(t);console.log(t)};GT.lines=[];try{if(!scene)return GL('[gfx] '+tag+' | no scene yet');
+const i=ren.info,gpu=!!(ren.isWebGPU&&ren.isWebGPU()),fr=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+let mesh=0,vis=0,inv=0,skin=0,tr=0,mmIn=0,noN=0,noUV=0,q=0,il=0,i32=0,nrm=0,withMap=0,imgBad=0,maxDim=0;const ty={},badT={},big=[],pt={},im={},top=[],mmS=new Set(typeof MM!=='undefined'&&MM?MM:[]),bb=new T.Box3(),bt=new T.Vector3();
 scene.traverse(o=>{if(!o.isMesh)return;mesh++;if(o.visible===false)return;vis++;if(o.isSkinnedMesh)skin++;
-[].concat(o.material).forEach(m=>{if(!m)return;ty[m.type]=(ty[m.type]||0)+1;if(m.transparent)tr++;if(!(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshToonMaterial||m.isMeshBasicMaterial))badT[m.type]=(badT[m.type]||0)+1});
-const g=o.geometry;if(g){if(!g.boundingSphere)g.computeBoundingSphere();if(g.boundingSphere){const s=g.boundingSphere.clone().applyMatrix4(o.matrixWorld);if(fr.intersectsSphere(s))inv++;if(s.radius>150)big.push((o.name||'?').slice(0,14)+' r'+s.radius.toFixed(0))}}});
-console.log('[gfx] frame '+GFD.n+' | '+(gpu?'WebGPU':'WebGL')+' | draw calls '+i.render.calls+' triangles '+i.render.triangles+' | screen '+innerWidth+'x'+innerHeight);
-console.log('[gfx] scene meshes '+mesh+' visible '+vis+' in view '+inv+' skinned '+skin+' transparent '+tr+' | bots '+(bots?bots.length:'?')+' | map file '+(G&&G.mo?'yes':'no'));
-console.log('[gfx] materials '+JSON.stringify(ty)+(Object.keys(badT).length?' | NOT DRAWN BY WEBGPU: '+JSON.stringify(badT):''));
-console.log('[gfx] fog '+(scene.fog?scene.fog.near.toFixed(0)+' to '+scene.fog.far.toFixed(0):'none')+' | cam far '+cam.far.toFixed(0)+' | sky '+(scene.background&&scene.background.getHexString?scene.background.getHexString():'none')+' | cam '+cam.position.toArray().map(v=>v.toFixed(1)).join(',')+' | huge meshes: '+(big.slice(0,4).join(', ')||'none')+' | arms/gun '+(vm?(vm.visible?'shown':'hidden'):'none'))}catch(e){console.log('[gfx] report failed: '+e.message)}}
+const ms=[].concat(o.material);ms.forEach(m=>{if(!m)return;ty[m.type]=(ty[m.type]||0)+1;if(m.transparent)tr++;if(!(m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshToonMaterial||m.isMeshBasicMaterial))badT[m.type]=(badT[m.type]||0)+1;
+if(m.map){withMap++;const t=m.map,g=t.image,n=g?(g.constructor&&g.constructor.name)||'?':'NONE';im[n]=(im[n]||0)+1;const w=g&&(g.width||g.videoWidth)||0,h=g&&(g.height||g.videoHeight)||0;if(!w||!h)imgBad++;maxDim=Math.max(maxDim,w,h)}});
+const g=o.geometry;if(g){const a=g.attributes;if(a.position){const k=a.position.isInterleavedBufferAttribute?'Interleaved':a.position.array.constructor.name;pt[k]=(pt[k]||0)+1;if(a.position.normalized)q++;if(a.position.isInterleavedBufferAttribute)il++}if(!a.normal)noN++;else if(a.normal.normalized||a.normal.isInterleavedBufferAttribute)nrm++;if(!a.uv)noUV++;if(g.index&&g.index.array instanceof Uint32Array)i32++;
+if(!g.boundingSphere)g.computeBoundingSphere();if(g.boundingSphere){const s=g.boundingSphere.clone().applyMatrix4(o.matrixWorld),ok=fr.intersectsSphere(s);if(ok){inv++;if(mmS.has(o))mmIn++;top.push([s.radius,o])}if(s.radius>150)big.push((o.name||'?').slice(0,14)+' r'+s.radius.toFixed(0));if(mmS.has(o)){bb.expandByPoint(s.center)}}}});
+GL('[gfx] '+tag+' | '+(gpu?'WebGPU':'WebGL')+' | draw calls '+i.render.calls+' triangles '+i.render.triangles+' | screen '+innerWidth+'x'+innerHeight);
+GL('[gfx] meshes '+mesh+' visible '+vis+' in view '+inv+' skinned '+skin+' transparent '+tr+' | bots '+(bots?bots.length:'?')+' | map file '+(G&&G.mo?'YES, '+mmS.size+' meshes, '+mmIn+' in view':'no'));
+GL('[gfx] materials '+JSON.stringify(ty)+(Object.keys(badT).length?' | NOT DRAWN BY WEBGPU: '+JSON.stringify(badT):''));
+GL('[gfx] fog '+(scene.fog?scene.fog.near.toFixed(0)+' to '+scene.fog.far.toFixed(0):'none')+' | cam far '+cam.far.toFixed(0)+' | sky '+(scene.background&&scene.background.getHexString?scene.background.getHexString():'none')+' | cam '+cam.position.toArray().map(v=>v.toFixed(1)).join(',')+' | huge: '+(big.slice(0,4).join(', ')||'none'));
+if(mmS.size){bb.getSize(bt);GL('[gfx] map centres span '+bt.x.toFixed(0)+' x '+bt.y.toFixed(0)+' x '+bt.z.toFixed(0)+' m, from '+bb.min.toArray().map(v=>v.toFixed(0))+' to '+bb.max.toArray().map(v=>v.toFixed(0))+' | '+(LASTMAP&&LASTMAP.size||''))}
+GL('[gfx] vertex data: position types '+JSON.stringify(pt)+' normalized '+q+' interleaved '+il+' | no normals '+noN+' quantized normals '+nrm+' no uv '+noUV+' | 32-bit index '+i32);
+GL('[gfx] textures on materials: '+withMap+' | image types '+JSON.stringify(im)+' | empty images '+imgBad+' | biggest '+maxDim+'px');
+top.sort((a,c)=>c[0]-a[0]);GL('[gfx] biggest in view: '+top.slice(0,5).map(([r,o])=>((o.name||'?').slice(0,12))+' r'+r.toFixed(0)+' '+[].concat(o.material).map(m=>m?m.type.replace('Material','').replace('Mesh','')+(m.map?'+map':'')+(m.transparent?'+transp':'')+' #'+(m.color?m.color.getHexString():'-')+' side'+m.side+' op'+(m.opacity==null?1:m.opacity.toFixed(2)):'?').join('/')).join(' ; '))}catch(e){GL('[gfx] report failed: '+e.message)}try{window.SZGT&&SZGT.refresh()}catch(e){}}
+function gfxD(){if(!scene||!P)return;try{scene.userData.sky=GT.sky?undefined:false;if(!GT.fog&&scene.fog){scene.userData.fogOff=scene.fog;scene.fog=null}else if(GT.fog&&!scene.fog&&scene.userData.fogOff){scene.fog=scene.userData.fogOff;scene.userData.fogOff=null}}catch(e){}if(GFD.sc!==scene){GFD.sc=scene;GFD.n=0}GFD.n++;if(GFD.n===30||GFD.n===240)gfxReport('frame '+GFD.n)}
+/* ===== Graphics tests panel: open it from the main menu or the pause menu. It stays on screen; press Esc in a match to get the mouse back, then click its buttons. ===== */
+window.SZGT=(()=>{let box=null,out=null;const SH=['Off','Low','Medium','High'];
+const el=(t,css,txt)=>{const x=document.createElement(t);if(css)x.style.cssText=css;if(txt!=null)x.textContent=txt;return x};
+const BT='padding:7px 6px;font:600 13px system-ui,sans-serif;border-radius:5px;border:1px solid #567;cursor:pointer;';
+const seg=(lab,opts,cur,fn)=>{const r=el('div','margin:8px 0');r.appendChild(el('div','font-size:12px;opacity:.8;margin-bottom:3px',lab));const w=el('div','display:flex;gap:4px');opts.forEach((o,i)=>{const x=el('button',BT+'flex:1;'+(i===cur?'background:#2a7;color:#fff;border-color:#2a7':'background:#223;color:#cde'),o);x.onclick=ev=>{ev.stopPropagation();fn(i)};w.appendChild(x)});r.appendChild(w);return r};
+const act=(t,fn)=>{const x=el('button',BT+'flex:1;background:#235;color:#dfe8f5',t);x.onclick=ev=>{ev.stopPropagation();fn()};return x};
+function draw(){if(!box)return;box.textContent='';
+const h=el('div','display:flex;align-items:center;margin-bottom:4px');h.appendChild(el('b','flex:1;font-size:15px','Graphics tests'));const c=el('button',BT+'background:#322;color:#fcc','Close');c.onclick=ev=>{ev.stopPropagation();box.style.display='none'};h.appendChild(c);box.appendChild(h);
+const gpuOn=!!(ren.isWebGPU&&ren.isWebGPU());
+box.appendChild(el('div','font-size:12px;opacity:.85','Drawing with: '+(gpuOn?'WebGPU':'Classic WebGL')+(window.SZGPU?'':' (sz-webgpu.js not loaded)')));
+box.appendChild(seg('Renderer (reloads the page)',['Classic','WebGPU'],+S.gpu?1:0,i=>{S.gpu=i;save();box.appendChild(el('div','margin:6px 0;color:#fd6','Reloading…'));setTimeout(()=>location.reload(),250)}));
+box.appendChild(seg('Shadows',SH,+S.shq||0,i=>{S.shq=i;if(ren.setShadowQuality)ren.setShadowQuality(i);save();draw()}));
+box.appendChild(seg('Sky pass',['On','Off'],GT.sky?0:1,i=>{GT.sky=i?0:1;draw()}));
+box.appendChild(seg('Fog',['On','Off'],GT.fog?0:1,i=>{GT.fog=i?0:1;draw()}));
+const r=el('div','display:flex;gap:4px;margin:8px 0');r.appendChild(act('Make report',()=>gfxReport('panel')));r.appendChild(act('Copy report',()=>{const t=GT.lines.join('\n');const fb=()=>{const a=el('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(e){}a.remove()};if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).catch(fb);else fb();r.lastChild.textContent='Copied'}));box.appendChild(r);
+out=el('pre','margin:0;max-height:34vh;overflow:auto;white-space:pre-wrap;word-break:break-word;font:11px/1.35 monospace;background:#000;color:#9f9;padding:6px;border-radius:5px;overscroll-behavior:contain',GT.lines.length?GT.lines.join('\n'):'Start a game, then press Make report.');box.appendChild(out)}
+function open(){if(!box){box=el('div','position:fixed;right:8px;top:56px;width:min(340px,92vw);max-height:90vh;overflow:auto;z-index:999997;background:rgba(8,12,20,.95);color:#dfe8f5;border:1px solid #3a6;border-radius:8px;padding:10px;font-family:system-ui,sans-serif');['mousedown','mouseup','click','pointerdown','pointerup','wheel','touchstart','touchend','contextmenu'].forEach(n=>box.addEventListener(n,ev=>ev.stopPropagation()));document.body.appendChild(box)}box.style.display='block';draw()}
+{const chip=el('button','position:fixed;left:8px;bottom:8px;z-index:999996;display:none;'+BT+'background:rgba(8,12,20,.9);color:#cde;border-color:#3a6','Graphics tests');chip.onclick=ev=>{ev.stopPropagation();SZGT.toggle()};['mousedown','pointerdown','mouseup','pointerup'].forEach(n=>chip.addEventListener(n,ev=>ev.stopPropagation()));document.body.appendChild(chip);
+setInterval(()=>{try{chip.style.display=(scene&&P&&!G.over&&!document.pointerLockElement)?'block':'none'}catch(e){}},400)}
+return{open,toggle(){box&&box.style.display==='block'?box.style.display='none':open()},refresh(){if(box&&box.style.display==='block'&&out){out.textContent=GT.lines.join('\n')}}}})();
 (function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);pollGP(dt);if((running||MPO.on)&&P&&!G.over){try{tick(dt)}catch(err){if(!window.__tkErr){window.__tkErr=1;console.error('[tick] error (game kept running):',err)}}}try{gvUpd(dt)}catch(e){if(!GV.err++)console.warn('[gun fx]',e)}TC.sync&&TC.sync(!!(running&&P&&!G.over&&touchOn()));if(scene){ren.autoClear=false;if(SCOPE.on&&running&&vm&&vm.sg&&vm.sg.lens){try{scopePass()}catch(e){SCOPE.on=false;console.warn('scope',e)}}ren.clear();ren.render(scene,cam);gfxD();if(vm&&vm.visible){vmC.fov=S.fov;vmC.aspect=cam.aspect;vmC.updateProjectionMatrix();ren.clearDepth();ren.render(vmS,vmC)}if(!running||!P||(G&&G.over))SCP.style.display='none'}})();
 /* ---------- input ---------- */
 const dn=a=>KB[a].some(c=>c&&keys[c])||!!TK[a],has=(a,c)=>!!c&&KB[a].includes(c);
