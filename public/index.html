@@ -768,7 +768,7 @@ LS.open({mode:'boot'});
 <script src="/vendor/three-r128/OBJLoader.js"></script>
 <script src="/vendor/three-r128/SkeletonUtils.js"></script>
 <script src="skins.js?v=4"></script>
-<script src="sz-webgpu.js?v=1"></script>
+<script src="sz-webgpu.js?v=2"></script>
 <script>window.SZLOG=[];(function(){const add=t=>{SZLOG.push(t);if(SZLOG.length>40)SZLOG.shift()};['log','warn','error'].forEach(k=>{const o=console[k];console[k]=function(){try{const t=[].map.call(arguments,a=>a&&a.message?a.message:(a&&typeof a==='object'?'[object]':String(a))).join(' ');if(/^\[webgpu\]/.test(t)||/gpu|wgsl|pipeline|texture|buffer|shader/i.test(t)&&k!=='log')add((k==='log'?'':k.toUpperCase()+' ')+t.slice(0,300))}catch(e){}return o.apply(this,arguments)}});addEventListener('error',e=>add('ERROR '+e.message+' @'+(e.lineno||'?')));addEventListener('unhandledrejection',e=>add('REJECT '+((e.reason&&e.reason.message)||e.reason)))})()</script>
 <script>
 /* on-screen debug log: open the page with ?debug=1 to see [arms] messages without a dev console */
