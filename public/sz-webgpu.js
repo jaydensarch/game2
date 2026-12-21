@@ -392,7 +392,7 @@ class SZRenderer {
     this._info = { render: { calls: 0, triangles: 0, frame: 0, points: 0, lines: 0 }, memory: { textures: 0, geometries: 0 } };
     this._caps = { isWebGL2: true, isWebGPU: true, maxTextureSize: 8192, getMaxAnisotropy: () => 16 };
     this._rl = { dispose() {} };
-    this._target = null; this._pendCanvas = { color: true, depth: true }; this._curTex = null; this._clearCol = [0, 0, 0, 1];
+    this._obrErr = 0; this._target = null; this._pendCanvas = { color: true, depth: true }; this._curTex = null; this._clearCol = [0, 0, 0, 1];
     this._ctxId = 0; this._errs = 0; this._bad = 0; this._t0 = performance.now();
     this._texMap = new WeakMap(); this._geoMap = new WeakMap(); this._attrMap = new WeakMap(); this._matMap = new WeakMap(); this._rtTex = new WeakMap();
     this._pipes = new Map(); this._samplers = new Map(); this._shaders = new Map(); this._poTab = [null];
@@ -980,7 +980,7 @@ class SZRenderer {
     this._pm = this._pm || new T.Matrix4();
     this._pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(this._pm);
-    const col = { opaque: [], trans: [], casters: [], lights: [], cam: camera, frustum, ctx };
+    const col = { opaque: [], trans: [], casters: [], lights: [], cam: camera, scene, frustum, ctx };
     this._walk(scene, col);
     const L = this._lightsOf(col.lights, scene, ud);
 
@@ -1240,7 +1240,14 @@ class SZRenderer {
   _walk(o, col) {
     if (o.visible === false) return;
     if (o.isLight) col.lights.push(o);
-    else if ((o.isMesh || o.isLine || o.isSprite) && o.layers.test(col.cam.layers)) this._addObj(o, col);
+    else if ((o.isMesh || o.isLine || o.isSprite) && o.layers.test(col.cam.layers)) {
+      /* three's WebGL renderer calls object.onBeforeRender(renderer, scene, camera, geometry, material, group) right before it draws an object, and the game uses it to
+         set a matrix at the last moment (the sleeve tubes and balls on the first-person arms). Without this call those pieces stay unit-sized and white around the camera,
+         which looked like being inside a dome. It has to run before the matrix is read in _addObj. */
+      const f = o.onBeforeRender;
+      if (f && f !== this.T.Object3D.prototype.onBeforeRender) { try { f.call(o, this, col.scene, col.cam, o.geometry, o.material, null); } catch (e) { if (!this._obrErr++) console.warn('[webgpu] onBeforeRender failed: ' + e.message); } }
+      this._addObj(o, col);
+    }
     const ch = o.children;
     for (let i = 0; i < ch.length; i++) this._walk(ch[i], col);
   }
