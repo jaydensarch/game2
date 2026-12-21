@@ -3379,7 +3379,7 @@ tubes.forEach((t,i)=>{t.onBeforeRender=(r,sc,cam)=>upd(i,cam)});return{tubes,bal
 /* puts the animated arms on the gun. Returns 0 (and changes nothing) if anything about the rig is not as expected, so the old arms are used instead */
 /* PACK RIG: animated hands for Assault Rifles (M4 pack) and Pistols (pistol pack). Same idea as addRig: the pack's hands move, the game's own gun is hung on the pack's gun bone. */
 const PKC={
- m4:{wb:/^Main_j_049$/,mb:/^Mag1_j_050$/,mg:/^Mag1$/,hide:/^Mag2$/,eye:/^FPS_Camera$/,rh:/^RightHand_05$/,lh:/^LeftHand_028$/,rf:[/^RightHandMiddle1_/,/^RightHandMiddle4_/],lf:[/^LeftHandMiddle1_/,/^LeftHandMiddle4_/],idle:'Fire',shoot:'Fire',sts:2.2,rl:'Reload',rle:'Reload_Empty',draw:'Draw',dts:1.3,off:[0,0,0]},
+ m4:{wb:/^Main_j_049$/,mb:/^Mag1_j_050$/,mg:/^Mag1$/,hide:/^Mag2$/,eye:/^FPS_Camera$/,rh:/^RightHand_05$/,lh:/^LeftHand_028$/,rf:[/^RightHandMiddle1_/,/^RightHandMiddle4_/],lf:[/^LeftHandMiddle1_/,/^LeftHandMiddle4_/],idle:'Fire',shoot:'Fire',sts:2.2,gs:1.35,rl:'Reload',rle:'Reload_Empty',draw:'Draw',dts:1.3,off:[0,0,0]},
  pistol:{wb:/^Wpn_body_050$/,mb:/^Magazine_054$/,mg:null,hide:null,hideMat:/^Glock/i,eye:/^Camera$/,rh:/^r_wrist_027$/,lh:null,rf:[/^r_middle_low_/,/^r_middle_tip_end_/],lf:null,idle:'Shot',shoot:'Shot',sts:1,rl:'Reloat_t',rle:'Reloat_f',walk:'Walk',wts:1.8,one:1,off:[0,0,0]}
 };
 function addPack(g,gk){
@@ -3408,11 +3408,16 @@ const Q=basisQuat(new T.Vector3(0,0,1),new T.Vector3(0,1,0));
 const vis=o=>{for(;o&&o!==g;o=o.parent)if(!o.visible)return 0;return 1};
 let k=1;
 if(pl){const hdist=pr.distanceTo(pl),gd=g.hp.r.distanceTo(g.hp.l);if(!(hdist>1e-6&&gd>1e-4))return F('hand/grip distances are zero');k=Math.min(1,Math.max(.8,gd/hdist))}
-else{const gb=new T.Box3();g.traverse(x=>{if(x.isMesh&&x!==g.fl&&vis(x))gb.expandByObject(x)});if(!gb.isEmpty()){const L=gb.getSize(new T.Vector3()).z;if(L>.05){k=Math.min(1.6,Math.max(.9,L/.19));console.log('[pack] gun model length',L.toFixed(2),'-> hands scaled x'+k.toFixed(2))}}}
+else{const gb=new T.Box3();g.traverse(x=>{if(x.isMesh&&x!==g.fl&&vis(x))gb.expandByObject(x)});if(!gb.isEmpty()){const L=gb.getSize(new T.Vector3()).z;if(L>.05){k=Math.min(3.5,Math.max(.9,L/.19));console.log('[pack] gun model length',L.toFixed(2),'-> hands scaled x'+k.toFixed(2))}}}
 W.quaternion.copy(Q);W.scale.setScalar(k);W.position.copy(g.hp.r).sub(pr.clone().multiplyScalar(k).applyQuaternion(Q));
 if(![W.position.x,W.position.y,W.position.z,Q.w,k].every(isFinite))return F('placement came out as NaN');
 /* the pack's camera goes exactly on the view camera, so the hands sit where the pack's author framed them */
+/* pistols: the pack camera goes on the view camera, so the hand and gun are framed exactly as the pack's author did, just scaled to this gun */
+let hip=null;if(!pl){const eg=eye.clone().multiplyScalar(k).applyQuaternion(Q).add(W.position);hip=[-eg.x,-eg.y,-eg.z];if(!hip.every(isFinite))return F('hip came out as NaN')}
 g.add(W);g.updateMatrixWorld(true);
+/* BIGGER GUN: the game's rifle models are slim next to these hands and looked like toys. Every part of the gun (model, sights, flash, sight point) is grown about the shooting-hand grip; the hands stay the same size. */
+if(C.gs&&C.gs!==1){const pv=g.hp.r.clone(),s=C.gs;g.children.slice().forEach(c=>{if(c===W)return;c.position.set(pv.x+(c.position.x-pv.x)*s,pv.y+(c.position.y-pv.y)*s,pv.z+(c.position.z-pv.z)*s);c.scale.multiplyScalar(s)});
+const sg=g.sg;if(sg&&isFinite(sg.x+sg.y+sg.z)){sg.x=pv.x+(sg.x-pv.x)*s;sg.y=pv.y+(sg.y-pv.y)*s;sg.z=pv.z+(sg.z-pv.z)*s}g.updateMatrixWorld(true)}
 /* MAGAZINE: hang the game gun's own mag on the pack's mag bone so it comes out and goes back in with the hands */
 let pk=null;
 if(PB){const inW=o=>{for(;o;o=o.parent)if(o===W)return 1;return 0},
@@ -3442,7 +3447,7 @@ if(n=='shoot'){if(r.cur&&r.cur!==A.shoot)return;a=A.shoot;if(a)a.timeScale=C.sts
 else if(n=='reload'){a=(P.ammo&&P.ammo[P.slot]<=0&&A.rle)?A.rle:A.reload;if(a)a.timeScale=Math.min(1.6,Math.max(.75,a.getClip().duration/Math.max(.5,RLD.t)))}
 else if(n=='draw'){a=A.draw;if(a)a.timeScale=C.dts||1;else{r.dw=.4;return}}
 if(!a)return;a.reset();a.setEffectiveWeight(1);a.play();r.cur=a};
-console.log('[pack] '+kind+' hands on this gun | scale',k.toFixed(2));
+if(hip)g.hip=hip;console.log('[pack] '+kind+' hands on this gun | scale',k.toFixed(2));
 return 1}catch(e){console.warn('[pack] animated hands crashed, falling back:',e);try{if(W&&W.parent)W.parent.remove(W)}catch(_){}return 0}}
 function addRig(g){if(!S.am||!g.hp)return 0;if(!MD.arms){console.warn('[arms] pack was not loaded yet when the gun was built');return 0}
 const F=m=>{console.warn('[arms] animated arms not used:',m);return 0};try{const rg=T.SkeletonUtils.clone(MD.arms.scene),W=new T.Group(),mix=new T.AnimationMixer(rg),clips=MD.arms.clips,A={};
