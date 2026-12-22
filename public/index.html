@@ -3392,6 +3392,8 @@ const cs=.01,pad=.1;let mnx=1e9,mny=1e9,mnz=1e9,mxx=-1e9,mxy=-1e9,mxz=-1e9;for(l
 mnx-=pad;mny-=pad;mnz-=pad;const nx=Math.ceil((mxx+pad-mnx)/cs)+1,ny=Math.ceil((mxy+pad-mny)/cs)+1,nz=Math.ceil((mxz+pad-mnz)/cs)+1;if(nx*ny*nz>3e6)return null;
 const N=nx*ny*nz,V=new Uint8Array(N),id=(x,y,z)=>x+nx*(y+ny*z);/* 0 inside, 1 surface, 2 outside, 3 outside but within 1 cm of the surface */
 for(let i=0;i<sx.length;i++)V[id(Math.floor((sx[i]-mnx)/cs),Math.floor((sy[i]-mny)/cs),Math.floor((sz[i]-mnz)/cs))]=1;
+/* thicken the surface by one voxel so random gaps in the sampling cannot leak */
+{const D=new Uint8Array(N);for(let z=1;z<nz-1;z++)for(let y=1;y<ny-1;y++)for(let x=1;x<nx-1;x++){if(V[id(x,y,z)]!==1)continue;for(let dz=-1;dz<=1;dz++)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)D[id(x+dx,y+dy,z+dz)]=1}for(let k=0;k<N;k++)if(D[k])V[k]=1}
 /* everything reachable from the box edge without crossing the surface is outside; what is left is inside the gun */
 const Qu=new Int32Array(N);let qh=0,qt=0;const push=(x,y,z)=>{const k=id(x,y,z);if(V[k]===0){V[k]=2;Qu[qt++]=k}};
 for(let x=0;x<nx;x++)for(let y=0;y<ny;y++){push(x,y,0);push(x,y,nz-1)}for(let x=0;x<nx;x++)for(let z=0;z<nz;z++){push(x,0,z);push(x,ny-1,z)}for(let y=0;y<ny;y++)for(let z=0;z<nz;z++){push(0,y,z);push(nx-1,y,z)}
@@ -3403,7 +3405,8 @@ rg.updateMatrixWorld(true);const HP=[],G4=(at,i,j)=>j==0?at.getX(i):j==1?at.getY
 rg.traverse(m=>{if(!m.isSkinnedMesh||!m.visible)return;m.skeleton.update();const pa=m.geometry.attributes.position,si=m.geometry.attributes.skinIndex,sw=m.geometry.attributes.skinWeight,bs=m.skeleton.bones,bi=m.skeleton.boneInverses,st=Math.max(1,Math.floor(pa.count/900));
 const v=new T.Vector3(),acc=new T.Vector3(),t=new T.Vector3(),M=new T.Matrix4();
 for(let i=0;i<pa.count;i+=st){v.fromBufferAttribute(pa,i).applyMatrix4(m.bindMatrix);acc.set(0,0,0);let bw=0,bn='';for(let j=0;j<4;j++){const w=G4(sw,i,j);if(!w)continue;const k=G4(si,i,j);M.multiplyMatrices(bs[k].matrixWorld,bi[k]);acc.addScaledVector(t.copy(v).applyMatrix4(M),w);if(w>bw){bw=w;bn=bs[k].name}}
-acc.applyMatrix4(inv);if(isFinite(acc.x+acc.y+acc.z))HP.push([acc.x,acc.y,acc.z,/^(Right|r_)/i.test(bn)?1:.6])}});
+acc.applyMatrix4(inv);/* only fingers, thumb and palm decide the fit: forearm and wrist points just lie along the stock and would drag the hand onto it */
+if(isFinite(acc.x+acc.y+acc.z)&&(/(thumb|index|middle|ring|pinky|pink)/i.test(bn)||(/hand_?\d*$/i.test(bn)&&!/fore/i.test(bn))))HP.push([acc.x,acc.y,acc.z,/^(Right|r_)/i.test(bn)?1:.6])}});
 if(HP.length<50)return null;
 const look=(x,y,z)=>{const ix=Math.floor((x-mnx)/cs),iy=Math.floor((y-mny)/cs),iz=Math.floor((z-mnz)/cs);if(ix<0||iy<0||iz<0||ix>=nx||iy>=ny||iz>=nz)return 2;return V[id(ix,iy,iz)]};
 const stat=(dx,dy,dz)=>{let s=0,inside=0;for(const p of HP){const r=look(p[0]+dx,p[1]+dy,p[2]+dz);if(r===0){s-=4*p[3];inside++}else if(r===1)s+=p[3];else if(r===3)s+=.5*p[3]}return{s:s-400*Math.hypot(dx,dy,dz),inside}};
