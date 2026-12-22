@@ -862,7 +862,7 @@ const fill=(el,n)=>{const h=hue(n);el.style.background=`linear-gradient(145deg,h
 const sum=(a,b)=>({k:a.k+b.k,a:a.a+b.a,d:a.d+b.d,w:a.w+b.w,l:a.l+b.l});
 /* what the screen shows = last server copy + everything not yet confirmed */
 A.cur=()=>{const b=A.base;if(!b)return null;const u=sum(A.pend,A.fly),xp=b.xp+u.k*XPV.k+u.a*XPV.a+u.w*XPV.w,L=lvl(xp);
-return{id:b.id||'',name:b.name,xp,level:L.level,max:!!L.max,into:L.into,next:L.next,kills:b.kills+u.k,deaths:b.deaths+u.d,assists:b.assists+u.a,wins:b.wins+u.w,losses:b.losses+u.l,created:b.created,coins:(b.coins||0)+u.k*CV.k+u.a*CV.a+u.w*CV.w+u.l*CV.l,owned:b.owned||[],equip:b.equip||{}}};
+return{id:b.id||'',name:b.name,xp,level:L.level,max:!!L.max,into:L.into,next:L.next,kills:b.kills+u.k,deaths:b.deaths+u.d,assists:b.assists+u.a,wins:b.wins+u.w,losses:b.losses+u.l,created:b.created,coins:(b.coins||0)+u.k*CV.k+u.a*CV.a+u.w*CV.w+u.l*CV.l,owned:b.owned||[],equip:b.equip||{},pilot:!!b.pilot}};
 const fmt=n=>Number(n).toLocaleString();
 const sq=$('acsq'),pn=$('accp');
 function render(){const c=A.cur();$('acc').classList.toggle('on',!!c&&A.vis);if(!c)return;A.p=c;
@@ -3615,4 +3615,4 @@ o.PB.position.lerp(o.p,w);o.PB.quaternion.slerp(o.q,w)}}
 if(r.pk){const on=A.reload&&r.cur===A.reload;let show=false;if(on){r.rg.updateMatrixWorld(true);r.rg.worldToLocal(r.pk.b.getWorldPosition(r._v));show=r._v.distanceTo(r.pk.p0)>r.pk.ml*.6}r.pk.m.visible=show}}
 
 const ACCB=ACC.boot();menus();loadModels().then(async()=>{MR=1;menus();const bm=$('bmsg');if(bm&&!ERR.length)bm.textContent='Signing in…';try{LS.status('Signing in')}catch(e){}await Promise.race([ACCB,new Promise(r=>setTimeout(r,5000))]);if(!ERR.length)await LS.minWait(LS.MIN_BOOT);bootEnd()});setTimeout(()=>{if(!MR){try{LS.skip(()=>{MR=1;menus();bootEnd(true)})}catch(e){}const er=$('berr');if(er&&!er.firstChild){er.innerHTML='Taking longer than expected… ';const c=document.createElement('button');c.textContent='Continue anyway';c.onclick=()=>{MR=1;menus();bootEnd(true)};er.append(c)}}},45000);
-</script></body></html>
+</script><script src="/plane.js?v=1"></script></body></html>
