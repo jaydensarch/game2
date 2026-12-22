@@ -29,7 +29,7 @@ async function assignId(a){
   for(let i=0;i<20;i++){const id=newId();if(await idGet(id))continue;try{await idPut(id,{name:a.name,key:key(a.name)})}catch(e){continue}a.id=id;return true}
   throw new Error('Could not create a player ID, try again');
 }
-const pub=(a,ac)=>{const L=lvl(a.xp),au=((ac&&ac.users)||{})[a.id],gn=au&&Array.isArray(au.guns)?au.guns.filter(x=>typeof x==='string').slice(0,200):[];return{guns:gn,dbg:!!(ac&&ac.dp&&ac.dp[a.id]),id:a.id||'',name:a.name,level:L.level,max:!!L.max,xpInto:L.into,xpNext:L.next,xp:a.xp,kills:a.kills,deaths:a.deaths,assists:a.assists,wins:a.wins,losses:a.losses,matches:a.wins+a.losses,created:a.created,coins:a.coins||0,owned:a.owned||[],equip:a.equip||{}}};
+const pub=(a,ac)=>{const L=lvl(a.xp),au=((ac&&ac.users)||{})[a.id],gn=au&&Array.isArray(au.guns)?au.guns.filter(x=>typeof x==='string').slice(0,200):[];return{pilot:!!process.env.PILOT_USERNAME&&key(a.name)===key(process.env.PILOT_USERNAME.trim()),guns:gn,dbg:!!(ac&&ac.dp&&ac.dp[a.id]),id:a.id||'',name:a.name,level:L.level,max:!!L.max,xpInto:L.into,xpNext:L.next,xp:a.xp,kills:a.kills,deaths:a.deaths,assists:a.assists,wins:a.wins,losses:a.losses,matches:a.wins+a.losses,created:a.created,coins:a.coins||0,owned:a.owned||[],equip:a.equip||{}}};
 const bad=(m,s=400)=>Response.json({error:m},{status:s});
 const key=n=>String(n).toLowerCase();
 const clamp=(v,m)=>Math.max(0,Math.min(m,Math.floor(+v)||0));
